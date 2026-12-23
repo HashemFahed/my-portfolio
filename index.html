@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>هاشم فهد | Hashem Designer — Brand Identity, 3D & 60fps Motion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#121315',
+            obsidianDeep: '#0A0B0D',
+            ivory: '#F5F2EB',
+            stoneSoft: '#F4F1EA',
+            vermilion: '#E64823',
+            vermilionHover: '#CC3B19'
+          },
+          fontFamily: {
+            ar: ['Thmanyah', 'IBM Plex Sans Arabic', 'sans-serif'],
+            en: ['Syne', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --obsidian: #121315;
+      --ivory: #F5F2EB;
+      --vermilion: #E64823;
+      --glass-bg: rgba(18, 19, 21, 0.56);
+      --glass-border: rgba(245, 242, 235, 0.11);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      background-color: var(--obsidian);
+      color: var(--ivory);
+      font-family: 'Thmanyah', 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'IBM Plex Sans Arabic', sans-serif;
+    }
+    .font-display-en { font-family: 'Syne', 'Inter', sans-serif; }
+    .ltr-num { direction: ltr; unicode-bidi: embed; }
+
+    /* Fixed 3D WebGL Canvas */
+    #bg-3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Smoked Obsidian Glass */
+    .smoked-glass {
+      background: linear-gradient(135deg, rgba(24, 26, 30, 0.72), rgba(14, 15, 18, 0.58));
+      backdrop-filter: blur(20px) saturate(135%);
+      -webkit-backdrop-filter: blur(20px) saturate(135%);
+      border: 1px solid rgba(245, 242, 235, 0.11);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(245, 242, 235, 0.08);
+    }
+    .smoked-glass-subtle {
+      background: rgba(18, 19, 21, 0.46);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(245, 242, 235, 0.09);
+    }
+
+    /* Scroll Progress Bar */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #E64823, #FF7A55);
+      z-index: 70;
+      transition: width 0.08s linear;
+    }
+
+    /* Preloader */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #0A0B0D;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+    }
+    #preloader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Smart Editorial Custom Cursor (Desktop) */
+    #cursor-dot {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #E64823;
+      pointer-events: none;
+      z-index: 98;
+      transform: translate(-50%, -50%);
+      display: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      border: 1px solid rgba(245, 242, 235, 0.35);
+      pointer-events: none;
+      z-index: 97;
+      transform: translate(-50%, -50%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.28s ease,
+                  border-color 0.28s ease;
+    }
+    #cursor-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #F5F2EB;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #cursor-dot { display: block; }
+      #cursor-ring { display: flex; }
+    }
+    #cursor-ring.active {
+      width: 54px;
+      height: 54px;
+      background: rgba(230, 72, 35, 0.14);
+      border-color: #E64823;
+    }
+    #cursor-ring.view-mode {
+      width: 86px;
+      height: 86px;
+      background: rgba(230, 72, 35, 0.92);
+      border-color: #E64823;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 35px rgba(230, 72, 35, 0.4);
+    }
+    #cursor-ring.view-mode #cursor-label {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Monumental Editorial Hero Stage */
+    .hero-mega-type {
+      font-size: clamp(4.2rem, 14.5vw, 13.5rem);
+      line-height: 0.88;
+      letter-spacing: -0.03em;
+      user-select: none;
+      pointer-events: none;
+    }
+    .hero-mega-outline {
+      -webkit-text-stroke: 1px rgba(245, 242, 235, 0.18);
+      color: transparent;
+    }
+    .hero-backlight {
+      background: radial-gradient(circle at 50% 42%, rgba(230, 72, 35, 0.38) 0%, rgba(230, 72, 35, 0.12) 34%, rgba(18, 19, 21, 0) 68%);
+      filter: blur(28px);
+      animation: auraPulse 6s ease-in-out infinite alternate;
+    }
+    @keyframes auraPulse {
+      0% { transform: scale(0.95); opacity: 0.78; }
+      100% { transform: scale(1.07); opacity: 1; }
+    }
+    .hero-cutout-wrap {
+      filter: drop-shadow(0 28px 55px rgba(0, 0, 0, 0.72));
+    }
+    .hero-bottom-fade {
+      background: linear-gradient(to top, #121315 0%, rgba(18, 19, 21, 0.92) 18%, rgba(18, 19, 21, 0.4) 48%, rgba(18, 19, 21, 0) 100%);
+    }
+    .reveal-clip {
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+    .magnetic-btn {
+      will-change: transform;
+    }
+    .scroll-cue-line {
+      animation: scrollCue 2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    @keyframes scrollCue {
+      0% { transform: translateY(-100%); }
+      50% { transform: translateY(0%); }
+      100% { transform: translateY(100%); }
+    }
+
+    /* Manifesto word reveal */
+    .manifesto-word {
+      opacity: 0.18;
+      transition: opacity 0.45s ease, color 0.45s ease;
+    }
+    .manifesto-word.lit {
+      opacity: 1;
+    }
+
+    /* Subtle film grain overlay */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.032;
+      background-image: radial-gradient(rgba(245,242,235,0.8) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* Marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 30s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+
+    /* Discipline Row Hover Preview */
+    .discipline-row {
+      transition: background-color 0.3s ease, padding-inline 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .discipline-row:hover {
+      background-color: rgba(18, 19, 21, 0.04);
+      padding-inline-start: 1.25rem;
+    }
+
+    /* Project Card Hover */
+    .project-card img {
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .project-card:hover img {
+      transform: scale(1.055);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0E0F11; }
+    ::-webkit-scrollbar-thumb { background: #2D3036; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #E64823; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 24px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 120;
+      transition: all 0.3s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body class="selection:bg-vermilion selection:text-ivory">
+  <!-- Preloader -->
+  <div id="preloader" aria-hidden="true">
+    <div class="flex items-center gap-3 mb-4">
+      <span class="w-2.5 h-2.5 rounded-full bg-vermilion animate-pulse"></span>
+      <span class="text-xs tracking-[0.28em] uppercase text-ivory/70 font-display-en">HASHEM DESIGNER · STUDIO</span>
+    </div>
+    <div id="preloader-num" class="text-6xl sm:text-7xl font-bold font-display-en text-ivory tracking-tight ltr-num">00</div>
+    <div class="w-44 h-[2px] bg-ivory/10 mt-5 overflow-hidden rounded-full">
+      <div id="preloader-bar" class="h-full bg-vermilion w-0 transition-all duration-100"></div>
+    </div>
+  </div>
+
+  <!-- 3D WebGL Background + Grain + Progress + Cursor -->
+  <canvas id="bg-3d"></canvas>
+  <div class="grain-overlay"></div>
+  <div id="scroll-progress"></div>
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"><span id="cursor-label">استعرض</span></div>
+
+  <!-- Floating Smoked-Glass Header -->
+  <header class="fixed top-3 inset-x-0 z-50 px-3 sm:px-6">
+    <div class="max-w-7xl mx-auto smoked-glass rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="#hero" class="flex items-center gap-3 group shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-ivory/[0.04] border border-ivory/15 flex items-center justify-center p-1.5 group-hover:border-vermilion/50 transition">
+          <img id="nav-sig-img" alt="هاشم فهد" class="w-full h-full object-contain" />
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-sm sm:text-base text-ivory tracking-tight" data-i18n="brandName">هاشم فهد</div>
+          <div class="text-[10px] tracking-[0.2em] uppercase text-ivory/55 font-display-en">Hashem | Designer</div>
+        </div>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1 lg:gap-2 text-sm text-ivory/80">
+        <a href="#featured" class="px-3 py-1.5 rounded-lg hover:text-ivory hover:bg-ivory/5 transition" data-i18n="navFeatured">المختارات</a>
+        <a href="#disciplines" class="px-3 py-1.5 rounded-lg hover:text-ivory hover:bg-ivory/5 transition" data-i18n="navServices">التخصصات</a>
+        <a href="#works" class="px-3 py-1.5 rounded-lg hover:text-ivory hover:bg-ivory/5 transition" data-i18n="navWorks">الأعمال</a>
+        <a href="#reviews" class="px-3 py-1.5 rounded-lg hover:text-ivory hover:bg-ivory/5 transition" data-i18n="navReviews">آراء العملاء</a>
+        <a href="#builder" class="px-3 py-1.5 rounded-lg hover:text-ivory hover:bg-ivory/5 transition" data-i18n="navBuilder">صمّم مشروعك</a>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lang-toggle" type="button" class="px-3 py-1.5 rounded-xl border border-ivory/15 bg-ivory/5 hover:bg-ivory/10 text-xs font-semibold tracking-wider text-ivory transition cursor-pointer">
+          EN
+        </button>
+        <a href="https://wa.me/967778941801?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%87%D8%A7%D8%B4%D9%85%D8%8C%20%D8%B4%D8%A7%D9%87%D8%AF%D8%AA%20%D9%85%D9%88%D9%82%D8%B9%D9%83%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%AC%D8%AF%D9%8A%D8%AF." target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-vermilion hover:bg-vermilionHover text-ivory text-xs sm:text-sm font-semibold transition shadow-lg shadow-vermilion/25">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span data-i18n="navCta">ابدأ مشروعك</span>
+        </a>
+        <button id="mobile-menu-btn" type="button" aria-label="Menu" class="md:hidden p-2 rounded-xl border border-ivory/15 bg-ivory/5 text-ivory">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobile-menu" class="hidden md:hidden max-w-7xl mx-auto mt-2 smoked-glass rounded-2xl p-4 space-y-2 text-sm">
+      <a href="#featured" class="mobile-link block px-3 py-2.5 rounded-xl hover:bg-ivory/10" data-i18n="navFeatured">المختارات</a>
+      <a href="#disciplines" class="mobile-link block px-3 py-2.5 rounded-xl hover:bg-ivory/10" data-i18n="navServices">التخصصات</a>
+      <a href="#works" class="mobile-link block px-3 py-2.5 rounded-xl hover:bg-ivory/10" data-i18n="navWorks">الأعمال</a>
+      <a href="#reviews" class="mobile-link block px-3 py-2.5 rounded-xl hover:bg-ivory/10" data-i18n="navReviews">آراء العملاء</a>
+      <a href="#builder" class="mobile-link block px-3 py-2.5 rounded-xl hover:bg-ivory/10" data-i18n="navBuilder">صمّم مشروعك</a>
+      <a href="https://wa.me/967778941801" target="_blank" rel="noopener" class="block text-center px-4 py-2.5 rounded-xl bg-vermilion text-ivory font-semibold mt-2" data-i18n="navCta">ابدأ مشروعك</a>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+    <!-- ==================== 01. MONUMENTAL EDITORIAL HERO ==================== -->
+    <section id="hero" class="relative min-h-screen flex flex-col justify-between pt-24 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <!-- Top Studio HUD Strip -->
+      <div class="hero-stagger max-w-7xl mx-auto w-full relative z-30 flex flex-wrap items-center justify-between gap-3 text-[11px] tracking-[0.2em] uppercase text-ivory/55 font-display-en pb-3 border-b border-ivory/10">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-vermilion animate-pulse"></span>
+          <span data-i18n="hudStatus">AVAILABLE FOR SELECT PROJECTS · 2026</span>
+        </div>
+        <div class="flex items-center gap-4 ltr-num">
+          <span>01 // CREATIVE DIRECTOR</span>
+          <span class="hidden sm:inline">60FPS · 4K · 3D</span>
+        </div>
+      </div>
+
+      <!-- Center Layered Portrait + Giant Backdrop Typography Stage -->
+      <div class="relative max-w-7xl mx-auto w-full flex-1 flex flex-col justify-end min-h-[76vh] sm:min-h-[80vh] mt-4">
+        <!-- Layer 1: Breathing Vermilion Studio Backlight Aura -->
+        <div id="hero-aura" class="hero-backlight absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[560px] sm:h-[560px] rounded-full pointer-events-none z-10"></div>
+
+        <!-- Layer 2: Giant Editorial Typography Behind Portrait -->
+        <div id="hero-mega-layer" class="absolute inset-x-0 top-[8%] sm:top-[11%] flex flex-col items-center justify-center text-center pointer-events-none z-10 overflow-visible">
+          <div class="reveal-clip">
+            <div id="hero-mega-primary" class="hero-mega-line hero-mega-type font-bold text-ivory/95 tracking-tight whitespace-nowrap" data-i18n="heroMegaPrimary">هاشم فهد</div>
+          </div>
+          <div class="reveal-clip -mt-2 sm:-mt-5">
+            <div id="hero-mega-secondary" class="hero-mega-line hero-mega-type hero-mega-outline font-display-en font-extrabold uppercase whitespace-nowrap tracking-[0.06em]">HASHEM DESIGNER</div>
+          </div>
+        </div>
+
+        <!-- Layer 3: Hashem Cutout Portrait Centerpiece -->
+        <div id="hero-portrait-layer" class="relative z-20 flex justify-center items-end pointer-events-none select-none mx-auto w-full max-w-[420px] sm:max-w-[500px] lg:max-w-[540px] pt-16 sm:pt-10">
+          <div class="hero-cutout-wrap relative w-full flex justify-center">
+            <img id="hero-cutout-img" alt="هاشم فهد - Hashem Designer" class="w-auto h-[54vh] sm:h-[68vh] lg:h-[76vh] max-h-[740px] object-contain object-bottom will-change-transform" />
+          </div>
+        </div>
+
+        <!-- Seamless Obsidian Bottom Gradient Melt -->
+        <div class="hero-bottom-fade absolute inset-x-[-20vw] bottom-[-2px] h-44 sm:h-52 z-20 pointer-events-none"></div>
+
+        <!-- Layer 4: Foreground Editorial HUD Overlay (Desktop Flanking / Mobile Stacked) -->
+        <div class="relative lg:absolute lg:inset-x-0 lg:bottom-4 z-30 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pt-4 lg:pt-0">
+          <!-- Start Side: Headline + Pitch + Magnetic CTAs -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="hero-stagger inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full smoked-glass-subtle text-xs text-ivory/90">
+              <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+              <span data-i18n="heroEyebrow">مصمم هويات بصرية · 3D · موشن جرافيك 60fps</span>
+            </div>
+
+            <h1 class="hero-stagger text-3xl sm:text-4xl xl:text-5xl font-bold leading-[1.15] tracking-tight text-ivory">
+              <span data-i18n="heroTitle1">هويّة تُرى…</span>
+              <span class="text-vermilion" data-i18n="heroTitle2">وقيمة لا تُنسى.</span>
+            </h1>
+
+            <p class="hero-stagger text-sm sm:text-base text-ivory/75 max-w-md leading-relaxed" data-i18n="heroSub">
+              أنا هاشم فهد — أصمم للعلامات الطموحة هويات بصرية هندسية، إعلانات 3D سينمائية، وموشن جرافيك 60fps ترفع هيبة البراند وتُقنع العميل من النظرة الأولى.
+            </p>
+
+            <div class="hero-stagger flex flex-wrap items-center gap-3 pt-1">
+              <a href="#works" class="magnetic-btn inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-vermilion hover:bg-vermilionHover text-ivory font-semibold text-sm transition shadow-xl shadow-vermilion/30">
+                <span data-i18n="heroBtnWorks">استعرض 30+ عملاً حقيقياً</span>
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+              </a>
+              <a href="#builder" class="magnetic-btn inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl smoked-glass hover:border-vermilion/50 text-ivory font-semibold text-sm transition">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-vermilion"></i>
+                <span data-i18n="heroBtnBrief">صمّم طلب مشروعك</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Center Spacer (Scroll Cue on Desktop) -->
+          <div class="hidden lg:flex lg:col-span-3 flex-col items-center justify-end pb-1 hero-stagger">
+            <a href="#manifesto" class="group flex flex-col items-center gap-2 text-[10px] tracking-[0.22em] uppercase text-ivory/50 hover:text-ivory transition font-display-en">
+              <span data-i18n="scrollCue">SCROLL</span>
+              <div class="w-[1px] h-10 bg-ivory/15 overflow-hidden relative">
+                <div class="scroll-cue-line w-full h-full bg-vermilion"></div>
+              </div>
+            </a>
+          </div>
+
+          <!-- End Side: Smoked-Glass Studio Telemetry Card -->
+          <div class="lg:col-span-4 hero-stagger">
+            <div class="smoked-glass rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between text-[10px] tracking-[0.18em] uppercase text-ivory/55 font-display-en">
+                <span class="ltr-num text-vermilion">@hashem__designer</span>
+                <span class="inline-flex items-center gap-1.5 text-ivory/80">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span data-i18n="heroLocation">إب، اليمن · عمل عالمي</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 pt-2 border-t border-ivory/10 text-center">
+                <div>
+                  <div class="text-xl sm:text-2xl font-bold font-display-en text-ivory ltr-num" id="stat-projects">30+</div>
+                  <div class="text-[11px] text-ivory/55 mt-0.5" data-i18n="stat1">أعمال وهويات</div>
+                </div>
+                <div>
+                  <div class="text-xl sm:text-2xl font-bold font-display-en text-vermilion ltr-num">60FPS</div>
+                  <div class="text-[11px] text-ivory/55 mt-0.5" data-i18n="stat2">موشن 4K</div>
+                </div>
+                <div>
+                  <div class="text-xl sm:text-2xl font-bold font-display-en text-ivory ltr-num">3D / AI</div>
+                  <div class="text-[11px] text-ivory/55 mt-0.5" data-i18n="stat3">إخراج إعلاني</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-ivory/10 text-xs">
+                <span class="ltr-num font-mono text-ivory/75">+967 778 941 801</span>
+                <a href="https://www.instagram.com/hashem__designer/" target="_blank" rel="noopener" class="magnetic-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ivory/10 hover:bg-vermilion text-ivory transition text-xs font-medium">
+                  <i data-lucide="instagram" class="w-3.5 h-3.5"></i>
+                  <span>Instagram</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kinetic Tools Marquee -->
+    <div class="py-5 border-y border-ivory/10 smoked-glass-subtle overflow-hidden">
+      <div class="marquee-track flex items-center gap-10 text-xs sm:text-sm tracking-[0.22em] uppercase font-display-en text-ivory/60 ltr-num">
+        <span>ADOBE ILLUSTRATOR</span><span class="text-vermilion">✦</span>
+        <span>AFTER EFFECTS 60FPS</span><span class="text-vermilion">✦</span>
+        <span>BLENDER 3D</span><span class="text-vermilion">✦</span>
+        <span>REMOTION ENGINE</span><span class="text-vermilion">✦</span>
+        <span>AI COMMERCIAL DIRECTION</span><span class="text-vermilion">✦</span>
+        <span>BRAND SYSTEMS</span><span class="text-vermilion">✦</span>
+        <span>ADOBE ILLUSTRATOR</span><span class="text-vermilion">✦</span>
+        <span>AFTER EFFECTS 60FPS</span><span class="text-vermilion">✦</span>
+        <span>BLENDER 3D</span><span class="text-vermilion">✦</span>
+        <span>REMOTION ENGINE</span><span class="text-vermilion">✦</span>
+        <span>AI COMMERCIAL DIRECTION</span><span class="text-vermilion">✦</span>
+        <span>BRAND SYSTEMS</span><span class="text-vermilion">✦</span>
+      </div>
+    </div>
+
+    <!-- ==================== 02. MANIFESTO INTERLUDE ==================== -->
+    <section id="manifesto" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-5xl mx-auto text-center">
+        <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-6">02 // MANIFESTO</div>
+        <p id="manifesto-text" class="text-2xl sm:text-4xl lg:text-5xl font-bold leading-[1.4] text-ivory"></p>
+      </div>
+    </section>
+
+    <!-- ==================== 03. FEATURED SPLIT STAGE (Video 2 + Video 4 Fusion) ==================== -->
+    <section id="featured" class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
+          <div>
+            <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-2">03 // SIGNATURE STAGE</div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-ivory" data-i18n="featuredHeading">نخبة الأعمال · 2024–2026</h2>
+          </div>
+          <p class="text-sm text-ivory/60 max-w-md" data-i18n="featuredSub">تنقّل بين أقوى 6 أعمال في الهويات والـ 3D والموشن 60fps، أو افتح دراسة الحالة الكاملة لأي مشروع.</p>
+        </div>
+
+        <div id="featured-stage" class="smoked-glass rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden transition-all duration-500">
+          <div id="featured-glow" class="absolute -top-24 -end-24 w-96 h-96 rounded-full blur-[120px] opacity-25 pointer-events-none transition-colors duration-500"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+            <!-- Left Info -->
+            <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+              <div class="flex items-center gap-3">
+                <span id="feat-index" class="text-xs font-mono font-bold text-vermilion ltr-num">01 / 06</span>
+                <span id="feat-badge" class="px-3 py-1 rounded-full text-[11px] bg-ivory/10 border border-ivory/15 text-ivory/90"></span>
+              </div>
+              <h3 id="feat-title" class="text-2xl sm:text-4xl font-bold text-ivory leading-tight"></h3>
+              <p id="feat-story" class="text-sm sm:text-base text-ivory/75 leading-relaxed"></p>
+              <div id="feat-palette" class="flex items-center gap-2 pt-1"></div>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button id="feat-open-btn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-vermilion hover:bg-vermilionHover text-ivory text-sm font-semibold transition cursor-pointer">
+                  <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                  <span data-i18n="openCaseStudy">فتح دراسة الحالة</span>
+                </button>
+                <div class="flex items-center gap-2">
+                  <button id="feat-prev" type="button" aria-label="Previous" class="w-11 h-11 rounded-xl border border-ivory/15 bg-ivory/5 hover:bg-ivory/15 flex items-center justify-center text-ivory transition cursor-pointer">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                  </button>
+                  <button id="feat-next" type="button" aria-label="Next" class="w-11 h-11 rounded-xl border border-ivory/15 bg-ivory/5 hover:bg-ivory/15 flex items-center justify-center text-ivory transition cursor-pointer">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Visual -->
+            <div class="lg:col-span-7 order-1 lg:order-2">
+              <div id="feat-media-wrap" class="relative aspect-[16/11] rounded-2xl overflow-hidden bg-obsidianDeep border border-ivory/10 cursor-pointer group">
+                <img id="feat-img" alt="" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div id="feat-video-badge" class="hidden absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/40 transition">
+                  <div class="w-16 h-16 rounded-full bg-vermilion/90 text-ivory flex items-center justify-center shadow-2xl shadow-vermilion/40 group-hover:scale-110 transition">
+                    <i data-lucide="play" class="w-7 h-7 fill-current"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Thumbnail Dock (Video 2 Inspiration) -->
+          <div id="feat-dock" class="mt-8 pt-6 border-t border-ivory/10 flex items-center gap-3 overflow-x-auto pb-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 04. EDITORIAL IVORY DISCIPLINES ==================== -->
+    <section id="disciplines" class="bg-ivory text-obsidian py-20 sm:py-28 px-4 sm:px-6 lg:px-8 relative">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-10 border-b border-obsidian/15">
+          <div>
+            <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-2">04 // DISCIPLINES</div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-obsidian" data-i18n="discHeading">تخصصات الاستوديو</h2>
+          </div>
+          <p class="text-sm text-obsidian/65 max-w-md" data-i18n="discSub">اضغط على أي تخصص للانتقال مباشرة إلى أعماله الحقيقية في المعرض.</p>
+        </div>
+
+        <div id="disciplines-list" class="divide-y divide-obsidian/15"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 05. FULL PORTFOLIO ARCHIVE (27 REAL WORKS) ==================== -->
+    <section id="works" class="py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div>
+            <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-2">05 // COMPLETE ARCHIVE</div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-ivory" data-i18n="worksHeading">معرض الأعمال الكامل</h2>
+          </div>
+          <!-- Filter Tabs -->
+          <div id="filter-bar" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Works Grid -->
+        <div id="works-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 06. LUXURY CLIENT REVIEWS CAROUSEL ==================== -->
+    <section id="reviews" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-ivory/10 relative overflow-hidden">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-6 mb-12">
+          <div>
+            <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-2">06 // CLIENT VOICES</div>
+            <h2 class="text-3xl sm:text-5xl font-bold text-ivory" data-i18n="revHeading">آراء العملاء الحقيقية</h2>
+            <p class="text-sm text-ivory/60 max-w-lg mt-3" data-i18n="revSub">تعليقات موثّقة ولقطات حقيقية من محادثات العملاء بعد استلام هوياتهم وإعلاناتهم — تنقّل بين الآراء أو اضغط لتكبير المحادثة.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="rev-counter" class="text-xs font-display-en tracking-[0.2em] text-ivory/55 ltr-num me-2">01 / 05</span>
+            <button id="rev-prev-btn" type="button" aria-label="Previous review" class="w-11 h-11 rounded-full border border-ivory/15 bg-ivory/[0.04] hover:border-vermilion hover:bg-vermilion/15 text-ivory flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+            <button id="rev-next-btn" type="button" aria-label="Next review" class="w-11 h-11 rounded-full border border-ivory/15 bg-ivory/[0.04] hover:border-vermilion hover:bg-vermilion/15 text-ivory flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="reviews-stage" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div id="review-spotlight" class="lg:col-span-8 smoked-glass rounded-3xl p-7 sm:p-10 border border-ivory/10 flex flex-col justify-between gap-8 transition-all duration-500"></div>
+          <div id="reviews-grid" class="lg:col-span-4 flex flex-row lg:flex-col gap-3 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0"></div>
+        </div>
+
+        <div id="rev-dots" class="flex items-center justify-center gap-2 mt-8"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 07. INTERACTIVE BRIEF BUILDER (Video 5 Inspiration) ==================== -->
+    <section id="builder" class="py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="smoked-glass rounded-3xl p-6 sm:p-10 lg:p-12 border border-ivory/15">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div class="lg:col-span-7 space-y-7">
+              <div>
+                <div class="text-[11px] tracking-[0.28em] uppercase text-vermilion font-display-en mb-2">07 // INTERACTIVE BRIEF BUILDER</div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-ivory" data-i18n="builderHeading">صمّم طلب مشروعك في 30 ثانية</h2>
+                <p class="text-sm text-ivory/65 mt-2" data-i18n="builderSub">اختر الخدمات والمدة المطلوبة، وسنجهّز لك رسالة طلب احترافية جاهزة للإرسال المباشر على واتساب.</p>
+              </div>
+
+              <!-- Step 1: Services -->
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-ivory/60 mb-3" data-i18n="builderStep1">1 · اختر الخدمات المطلوبة</div>
+                <div id="builder-services" class="flex flex-wrap gap-2.5"></div>
+              </div>
+
+              <!-- Step 2: Timeline -->
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-ivory/60 mb-3" data-i18n="builderStep2">2 · الإطار الزمني المفضل</div>
+                <div id="builder-timelines" class="flex flex-wrap gap-2.5"></div>
+              </div>
+
+              <!-- Step 3: Brand Name & Notes -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="brief-brand" class="block text-xs text-ivory/65 mb-2" data-i18n="builderBrandLabel">اسم المشروع / البراند</label>
+                  <input id="brief-brand" type="text" class="w-full px-4 py-3 rounded-xl bg-obsidian/70 border border-ivory/15 text-ivory text-sm focus:outline-none focus:border-vermilion" placeholder="مثال: مقهى أو شركة..." />
+                </div>
+                <div>
+                  <label for="brief-notes" class="block text-xs text-ivory/65 mb-2" data-i18n="builderNotesLabel">ملاحظة سريعة (اختياري)</label>
+                  <input id="brief-notes" type="text" class="w-full px-4 py-3 rounded-xl bg-obsidian/70 border border-ivory/15 text-ivory text-sm focus:outline-none focus:border-vermilion" placeholder="القطاع أو أي تفاصيل..." />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live WhatsApp Preview Card -->
+            <div class="lg:col-span-5 flex flex-col justify-between bg-obsidianDeep/80 rounded-2xl p-6 border border-ivory/10">
+              <div>
+                <div class="flex items-center justify-between text-xs text-ivory/50 pb-3 border-b border-ivory/10 mb-4">
+                  <span data-i18n="builderPreviewTitle">معاينة رسالة الطلب المباشر</span>
+                  <span class="text-vermilion font-mono ltr-num">WhatsApp · 778941801</span>
+                </div>
+                <pre id="brief-preview" class="whitespace-pre-wrap font-sans text-sm text-ivory/85 leading-relaxed min-h-[160px]"></pre>
+              </div>
+              <div class="pt-5 mt-5 border-t border-ivory/10 space-y-2.5">
+                <a id="brief-wa-link" href="https://wa.me/967778941801" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-ivory font-semibold text-sm transition shadow-lg shadow-vermilion/30">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span data-i18n="builderSendBtn">إرسال الطلب عبر واتساب</span>
+                </a>
+                <button id="copy-phone-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-ivory/5 hover:bg-ivory/10 border border-ivory/10 text-ivory/85 text-xs font-medium transition cursor-pointer">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span data-i18n="copyPhoneBtn">نسخ الرقم: +967 778 941 801</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CLOSING CTA & STRUCTURED LUXURY FOOTER ==================== -->
+    <footer class="relative border-t border-ivory/10 bg-[#0B0C0E] text-ivory pt-20 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div class="max-w-7xl mx-auto">
+        <div class="rounded-3xl bg-gradient-to-br from-vermilion to-[#B83214] p-8 sm:p-12 lg:p-14 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 mb-16 shadow-2xl shadow-vermilion/15">
+          <div>
+            <div class="text-[11px] tracking-[0.28em] uppercase text-ivory/80 font-display-en mb-2">LET'S CREATE SOMETHING ICONIC</div>
+            <h2 class="text-3xl sm:text-5xl font-bold leading-tight text-ivory" data-i18n="footerTitle">الشغل الفخم يبدأ برسالة.</h2>
+          </div>
+          <a href="https://wa.me/967778941801?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%87%D8%A7%D8%B4%D9%85%D8%8C%20%D8%B4%D8%A7%D9%87%D8%AF%D8%AA%20%D9%85%D9%88%D9%82%D8%B9%D9%83%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%AC%D8%AF%D9%8A%D8%AF." target="_blank" rel="noopener" class="inline-flex items-center gap-3 px-7 py-4 rounded-2xl bg-obsidian hover:bg-obsidianDeep text-ivory font-semibold text-sm sm:text-base transition shadow-xl shrink-0">
+            <i data-lucide="message-circle" class="w-5 h-5 text-vermilion"></i>
+            <span data-i18n="navCta">ابدأ مشروعك الآن</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-ivory/10">
+          <div class="space-y-4">
+            <div class="flex items-center gap-3.5">
+              <img id="footer-sig-img" alt="مخطوطة هاشم فهد" class="h-12 w-auto object-contain" />
+              <div>
+                <div class="font-bold text-base text-ivory" data-i18n="brandName">هاشم فهد</div>
+                <div class="text-[10px] tracking-[0.22em] uppercase text-ivory/50 font-display-en">Hashem | Designer</div>
+              </div>
+            </div>
+            <p class="text-xs text-ivory/55 leading-relaxed">هويات بصرية فاخرة، إعلانات 3D سينمائية، وموشن جرافيك 60fps للعلامات الطموحة.</p>
+          </div>
+
+          <div>
+            <div class="text-[11px] tracking-[0.24em] uppercase text-vermilion font-display-en mb-4">NAVIGATION</div>
+            <ul class="space-y-2.5 text-sm text-ivory/70">
+              <li><a href="#featured" class="hover:text-ivory transition" data-i18n="navFeatured">المختارات</a></li>
+              <li><a href="#disciplines" class="hover:text-ivory transition" data-i18n="navServices">التخصصات</a></li>
+              <li><a href="#works" class="hover:text-ivory transition" data-i18n="navWorks">الأعمال</a></li>
+              <li><a href="#reviews" class="hover:text-ivory transition" data-i18n="navReviews">آراء العملاء</a></li>
+              <li><a href="#builder" class="hover:text-ivory transition" data-i18n="navBuilder">صمّم مشروعك</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="text-[11px] tracking-[0.24em] uppercase text-vermilion font-display-en mb-4">CONTACT</div>
+            <div class="space-y-2.5 text-sm text-ivory/75">
+              <a href="tel:+967778941801" class="flex items-center gap-2.5 hover:text-ivory transition ltr-num">
+                <i data-lucide="phone" class="w-4 h-4 text-vermilion"></i>
+                <span>+967 778 941 801</span>
+              </a>
+              <a href="https://www.instagram.com/hashem__designer/" target="_blank" rel="noopener" class="flex items-center gap-2.5 hover:text-ivory transition ltr-num">
+                <i data-lucide="instagram" class="w-4 h-4 text-vermilion"></i>
+                <span>@hashem__designer</span>
+              </a>
+              <div class="flex items-center gap-2.5 text-ivory/55 text-xs pt-1">
+                <i data-lucide="map-pin" class="w-4 h-4 text-vermilion"></i>
+                <span>إب، اليمن · Ibb, Yemen · Worldwide</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[11px] tracking-[0.24em] uppercase text-vermilion font-display-en mb-4">STUDIO STATUS</div>
+            <div class="smoked-glass-subtle rounded-2xl p-4 border border-ivory/10 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-ivory/90 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>متاح لمشاريع جديدة · 2026</span>
+              </div>
+              <p class="text-[11px] text-ivory/55 leading-relaxed">الرد السريع عبر واتساب لجميع طلبات الهويات البصرية والموشن والـ 3D.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-7 flex flex-wrap items-center justify-between gap-4 text-xs text-ivory/45">
+          <div>© 2026 <span data-i18n="brandName">هاشم فهد</span> · HASHEM DESIGNER. All rights reserved.</div>
+          <div class="font-display-en tracking-[0.2em] uppercase text-[10px]">IBB, YEMEN · CRAFTED AT 60FPS</div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== CASE STUDY MODAL ==================== -->
+  <div id="case-modal" class="fixed inset-0 z-[80] hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md">
+    <div class="smoked-glass rounded-3xl w-full max-w-5xl max-h-[92vh] overflow-y-auto relative border border-ivory/15">
+      <div class="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-7 py-4 bg-obsidian/90 backdrop-blur-md border-b border-ivory/10">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="modal-badge" class="px-3 py-1 rounded-full text-[11px] bg-vermilion/20 text-vermilion border border-vermilion/30 shrink-0"></span>
+          <h3 id="modal-title" class="text-base sm:text-xl font-bold text-ivory truncate"></h3>
+        </div>
+        <button id="modal-close" type="button" aria-label="Close" class="w-10 h-10 rounded-xl bg-ivory/10 hover:bg-vermilion text-ivory flex items-center justify-center transition cursor-pointer shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-8 space-y-7">
+        <!-- Main Stage (Video or Image) -->
+        <div id="modal-media-stage" class="rounded-2xl overflow-hidden bg-obsidianDeep border border-ivory/10"></div>
+
+        <!-- Gallery Thumbs -->
+        <div id="modal-gallery" class="flex items-center gap-3 overflow-x-auto pb-1"></div>
+
+        <!-- Brand System & Story Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-ivory/10">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="text-xs uppercase tracking-widest text-vermilion font-display-en" data-i18n="modalStoryLabel">فكرة وتوجيه المشروع</div>
+            <p id="modal-story" class="text-sm sm:text-base text-ivory/80 leading-relaxed"></p>
+            <div id="modal-deliverables" class="flex flex-wrap gap-2 pt-2"></div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="text-xs uppercase tracking-widest text-vermilion font-display-en" data-i18n="modalPaletteLabel">النظام اللوني (اضغط لنسخ الكود)</div>
+            <div id="modal-palette" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <a id="modal-wa-cta" href="https://wa.me/967778941801" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-ivory font-semibold text-sm transition">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+              <span data-i18n="modalOrderBtn">اطلب مشروعاً بهذا المستوى</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX FOR REVIEWS ==================== -->
+  <div id="review-lightbox" class="fixed inset-0 z-[85] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+    <div class="relative max-w-md w-full">
+      <button id="lightbox-close" type="button" aria-label="Close" class="absolute -top-12 end-0 w-10 h-10 rounded-xl bg-ivory/10 hover:bg-vermilion text-ivory flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <img id="lightbox-img" alt="Client Review" class="w-full max-h-[82vh] object-contain rounded-2xl border border-ivory/15 shadow-2xl" />
+    </div>
+  </div>
+
+  <!-- ==================== STUDIO CMS MODAL (ADD & EXPORT PROJECTS) ==================== -->
+  <div id="cms-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md">
+    <div class="smoked-glass rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-ivory/15">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-ivory/10 bg-obsidian/90 sticky top-0 z-10">
+        <div>
+          <div class="text-[10px] tracking-[0.2em] uppercase text-vermilion font-display-en">HASHEM STUDIO CMS</div>
+          <h3 class="text-lg font-bold text-ivory" data-i18n="cmsTitle">إضافة وإدارة الأعمال الجديدة</h3>
+        </div>
+        <button id="cms-close" type="button" aria-label="Close" class="w-9 h-9 rounded-xl bg-ivory/10 hover:bg-vermilion text-ivory flex items-center justify-center transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="cms-form" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsTitleAr">اسم المشروع (عربي) *</label>
+            <input id="cms-title-ar" required type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory" placeholder="مثال: هوية قهوة سحاب" />
+          </div>
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsTitleEn">Project Title (English) *</label>
+            <input id="cms-title-en" required type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory" placeholder="e.g. Sahab Coffee Identity" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsCat">القسم</label>
+            <select id="cms-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory">
+              <option value="identity">الهويات البصرية / Brand Identity</option>
+              <option value="3d">3D والمنتجات / 3D & Product</option>
+              <option value="motion">موشن وبودكاست / Motion 60fps</option>
+              <option value="logo_social">تحريك شعارات وسوشيال / Logo & Social</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsColor">لون التمييز (HEX)</label>
+            <input id="cms-color" type="color" value="#E64823" class="w-full h-10 rounded-xl bg-obsidian border border-ivory/15 cursor-pointer" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsStoryAr">وصف وفكرة المشروع (عربي)</label>
+          <textarea id="cms-story-ar" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory" placeholder="نبذة مختصرة عن الهوية أو الإعلان..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsImgUpload">صورة الغلاف (ارفع من جهازك)</label>
+            <input id="cms-img-file" type="file" accept="image/*" class="w-full text-xs text-ivory/70 file:me-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-vermilion file:text-ivory file:cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs text-ivory/70 mb-1.5" data-i18n="cmsVideoUrl">رابط فيديو MP4 (اختياري)</label>
+            <input id="cms-video-url" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory" placeholder="assets/vid/my_video.mp4" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-ivory/10">
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion hover:bg-vermilionHover text-ivory text-sm font-semibold transition cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span data-i18n="cmsAddBtn">إضافة للمعرض فوراً</span>
+          </button>
+          <button id="cms-export-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ivory/10 hover:bg-ivory/20 text-ivory text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span data-i18n="cmsExportBtn">تصدير projects.json</span>
+          </button>
+          <button id="cms-reset-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition cursor-pointer">
+            <span data-i18n="cmsResetBtn">استعادة الافتراضي</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="px-4 py-2.5 rounded-xl bg-ivory text-obsidian text-xs font-bold shadow-2xl"></div>
+
+  <script>
+    const IS_CANVAS_PREVIEW = false;
+    const IMG_MAP = {"anaah_1": "assets/img/anaah_1.webp", "anaah_2": "assets/img/anaah_2.webp", "anaah_3": "assets/img/anaah_3.webp", "anaah_4": "assets/img/anaah_4.webp", "anaah_5": "assets/img/anaah_5.webp", "anaah_6": "assets/img/anaah_6.webp", "anaah_7": "assets/img/anaah_7.webp", "anaah_8": "assets/img/anaah_8.webp", "anaah_9": "assets/img/anaah_9.webp", "dior_1": "assets/img/dior_1.webp", "dior_2": "assets/img/dior_2.webp", "dior_3": "assets/img/dior_3.webp", "dior_4": "assets/img/dior_4.webp", "dior_5": "assets/img/dior_5.webp", "dior_6": "assets/img/dior_6.webp", "green_1": "assets/img/green_1.webp", "green_2": "assets/img/green_2.webp", "green_3": "assets/img/green_3.webp", "green_4": "assets/img/green_4.webp", "green_5": "assets/img/green_5.webp", "hashem_hero_cutout": "assets/img/hashem_hero_cutout.webp", "hashem_sig": "assets/img/hashem_sig.webp", "hero_cutout": "assets/img/hero_cutout.webp", "itqan_1": "assets/img/itqan_1.webp", "itqan_2": "assets/img/itqan_2.webp", "itqan_3": "assets/img/itqan_3.webp", "itqan_4": "assets/img/itqan_4.webp", "itqan_5": "assets/img/itqan_5.webp", "itqan_6": "assets/img/itqan_6.webp", "itqan_7": "assets/img/itqan_7.webp", "itqan_8": "assets/img/itqan_8.webp", "itqan_board": "assets/img/itqan_board.webp", "leader_1": "assets/img/leader_1.webp", "leader_2": "assets/img/leader_2.webp", "leader_3": "assets/img/leader_3.webp", "leader_4": "assets/img/leader_4.webp", "leader_social_1": "assets/img/leader_social_1.webp", "marsa_1": "assets/img/marsa_1.webp", "marsa_2": "assets/img/marsa_2.webp", "marsa_3": "assets/img/marsa_3.webp", "marsa_4": "assets/img/marsa_4.webp", "marsa_5": "assets/img/marsa_5.webp", "marsa_6": "assets/img/marsa_6.webp", "miq_1": "assets/img/miq_1.webp", "miq_2": "assets/img/miq_2.webp", "miq_3": "assets/img/miq_3.webp", "miq_4": "assets/img/miq_4.webp", "miq_5": "assets/img/miq_5.webp", "miq_6": "assets/img/miq_6.webp", "mudhayaf_1": "assets/img/mudhayaf_1.webp", "mudhayaf_2": "assets/img/mudhayaf_2.webp", "mudhayaf_3": "assets/img/mudhayaf_3.webp", "mudhayaf_4": "assets/img/mudhayaf_4.webp", "mudhayaf_5": "assets/img/mudhayaf_5.webp", "mudhayaf_6": "assets/img/mudhayaf_6.webp", "mudhayaf_7": "assets/img/mudhayaf_7.webp", "mudhayaf_board": "assets/img/mudhayaf_board.webp", "raneen_1": "assets/img/raneen_1.webp", "raneen_2": "assets/img/raneen_2.webp", "raneen_3": "assets/img/raneen_3.webp", "raneen_4": "assets/img/raneen_4.webp", "raneen_5": "assets/img/raneen_5.webp", "raneen_6": "assets/img/raneen_6.webp", "raneen_7": "assets/img/raneen_7.webp", "raneen_8": "assets/img/raneen_8.webp", "reedan_1": "assets/img/reedan_1.webp", "reedan_2": "assets/img/reedan_2.webp", "reedan_3": "assets/img/reedan_3.webp", "reedan_4": "assets/img/reedan_4.webp", "reedan_5": "assets/img/reedan_5.webp", "reedan_6": "assets/img/reedan_6.webp", "rev_1": "assets/img/rev_1.webp", "rev_2": "assets/img/rev_2.webp", "rev_3": "assets/img/rev_3.webp", "rev_4": "assets/img/rev_4.webp", "rev_5": "assets/img/rev_5.webp", "sabq_1": "assets/img/sabq_1.webp", "sabq_2": "assets/img/sabq_2.webp", "sabq_3": "assets/img/sabq_3.webp", "sabq_4": "assets/img/sabq_4.webp", "sabq_5": "assets/img/sabq_5.webp", "sabq_6": "assets/img/sabq_6.webp", "sabq_7": "assets/img/sabq_7.webp", "sadda_1": "assets/img/sadda_1.webp", "sadda_10": "assets/img/sadda_10.webp", "sadda_2": "assets/img/sadda_2.webp", "sadda_3": "assets/img/sadda_3.webp", "sadda_4": "assets/img/sadda_4.webp", "sadda_5": "assets/img/sadda_5.webp", "sadda_6": "assets/img/sadda_6.webp", "sadda_7": "assets/img/sadda_7.webp", "sadda_8": "assets/img/sadda_8.webp", "sadda_9": "assets/img/sadda_9.webp", "sait_1": "assets/img/sait_1.webp", "sait_2": "assets/img/sait_2.webp", "sait_3": "assets/img/sait_3.webp", "sait_4": "assets/img/sait_4.webp", "salahi_1": "assets/img/salahi_1.webp", "salahi_2": "assets/img/salahi_2.webp", "salahi_3": "assets/img/salahi_3.webp", "salahi_4": "assets/img/salahi_4.webp", "salahi_5": "assets/img/salahi_5.webp", "salahi_6": "assets/img/salahi_6.webp", "salahi_7": "assets/img/salahi_7.webp", "salahi_cover": "assets/img/salahi_cover.webp", "salahi_polo": "assets/img/salahi_polo.webp", "sauvage_1": "assets/img/sauvage_1.webp", "vid_alalimi": "assets/img/vid_alalimi.webp", "vid_albaik": "assets/img/vid_albaik.webp", "vid_almarai": "assets/img/vid_almarai.webp", "vid_alwadi": "assets/img/vid_alwadi.webp", "vid_brandmotion": "assets/img/vid_brandmotion.webp", "vid_eagles": "assets/img/vid_eagles.webp", "vid_finjan": "assets/img/vid_finjan.webp", "vid_khaled": "assets/img/vid_khaled.webp", "vid_leader3d": "assets/img/vid_leader3d.webp", "vid_luxore": "assets/img/vid_luxore.webp", "vid_mahanashi": "assets/img/vid_mahanashi.webp", "vid_naqsh": "assets/img/vid_naqsh.webp", "vid_triple": "assets/img/vid_triple.webp", "vid_yaqeen": "assets/img/vid_yaqeen.webp"};
+    const BASE_PROJECTS = [{"id": "sabq", "cat": "identity", "featured": true, "year": "2026", "accent": "#C8FF00", "title_ar": "سَبق — SABQ للطرود واللوجستيات", "title_en": "SABQ — Smart Parcel & Logistics", "sub_ar": "هوية بصرية متكاملة · فيلم هوية 60fps · 6 موك أبات 2K", "sub_en": "Full Brand Identity · 60fps Brand Film · 2K Suite", "badge_ar": "هوية + فيلم V2", "badge_en": "Identity + Brand Film", "cover": "sabq_1", "video": "vid_sabq", "gallery": ["sabq_1", "sabq_2", "sabq_3", "sabq_4", "sabq_5", "sabq_6", "sabq_7"], "story_ar": "هوية بصرية مستقبلية لشركة توصيل طرود وخدمات لوجستية ذكية. اشتُق حرف S الهندسي من فكرة الطريق السريع المتعرج ومساري الاستلام والتسليم المتكاملين، مع منظومة تطبيقات 2K شملت تطبيق الجوال، محطة الخزائن الذكية 24/7، الأسطول الكهربائي، وحقيبة الموصل المنحوتة.", "story_en": "A futuristic visual identity for a smart parcel delivery & logistics network. The interlocking geometric S emblem is distilled from an S-curve expressway and dual pickup/delivery trajectories, spanning a 2K app icon, 24/7 smart lockers, electric fleet, and sculpted courier gear.", "deliverables_ar": ["شعار S الهندسي والمخطوطة", "فيلم هوية 60fps (Match-Cut)", "أيقونة التطبيق ومحطة الخزائن 24/7", "منظومة التغليف والأسطول الكهربائي"], "deliverables_en": ["Geometric S Mark & Typography", "60fps Match-Cut Brand Film", "iOS App Icon & 24/7 Lockers", "Packaging & Electric Fleet"], "palette": [{"name": "Obsidian Pine", "hex": "#06201D"}, {"name": "Electric Lime", "hex": "#C8FF00"}, {"name": "Crisp White", "hex": "#F7F8F7"}]}, {"id": "marsa", "cat": "identity", "featured": true, "year": "2026", "accent": "#EF5B41", "title_ar": "مَرسى — للسياحة البحرية", "title_en": "MARSA — Maritime Tourism", "sub_ar": "هوية بصرية متكاملة · موشن هندسي 60fps", "sub_en": "Full Brand Identity · 60fps Grid Reveal", "badge_ar": "هوية + فيديو تكوين", "badge_en": "Identity + Motion Reveal", "cover": "marsa_1", "video": "vid_marsa", "gallery": ["marsa_1", "marsa_2", "marsa_3", "marsa_4", "marsa_5", "marsa_6"], "story_ar": "بين شغف الإبحار وسكينة الوصول. مخطوطة بحرية واحدة تميل أسنانها كالأشرعة وتحتضنها رجعة الألف المقصورة في هدوء المرفأ، مع لغة لونية تغادر تقليدية الأزرق نحو الزمرد البركاني ومرجان البحر الأحمر.", "story_en": "Between the thrill of sailing and the calm of arrival. A custom Arabic calligraphic wordmark tilted like sails, departing from cliché blues into Volcanic Deep emerald, Sea-Salt Chalk, and Red Sea Coral.", "deliverables_ar": ["مخطوطة مخصصة", "نظام ألوان 60/30/10", "فيديو تكوين هندسي", "واجهة المرسى ودليل الإبحار"], "deliverables_en": ["Custom Calligraphic Mark", "60/30/10 Color System", "Geometric Motion Reveal", "Pavilion & Voyage Dossier"], "palette": [{"name": "Volcanic Deep", "hex": "#0A2320"}, {"name": "Sea-Salt Chalk", "hex": "#F2EFE9"}, {"name": "Red Sea Coral", "hex": "#EF5B41"}]}, {"id": "raneen", "cat": "identity", "featured": true, "year": "2026", "accent": "#D8C39E", "title_ar": "رَنين — دار مجوهرات فاخرة", "title_en": "RANEEN — Luxury Jewelry House", "sub_ar": "هوية بصرية متكاملة · فيلم تكوين الشعار", "sub_en": "Full Brand Identity · Logo Formation Film", "badge_ar": "هوية + فيديو تكوين", "badge_en": "Identity + Motion Film", "cover": "raneen_1", "video": "vid_raneen", "gallery": ["raneen_1", "raneen_2", "raneen_3", "raneen_4", "raneen_5", "raneen_6", "raneen_7", "raneen_8"], "story_ar": "دار مجوهرات فاخرة تصيغ ثلاث ثوانٍ من الصوت الخالد في البلاتين والذهب. اشتُق الشعار من دمج موجة الصوت الثلاثية داخل هندسة الخاتم وفق النسبة الذهبية (1 : 1.618)، مع نظام لوني معدني فاخر.", "story_en": "A luxury jewelry house sculpting three seconds of an eternal voice into platinum and gold. The emblem fuses a triple acoustic wave inside a ring silhouette built on the Golden Ratio (1 : 1.618).", "deliverables_ar": ["الشعار والهندسة الذهبية", "نظام الألوان المعدني", "فيلم تكوين الشعار 60fps", "تطبيقات الإهداء والتغليف"], "deliverables_en": ["Golden-Ratio Emblem", "Metallic Color System", "60fps Formation Film", "Luxury Packaging Suite"], "palette": [{"name": "Midnight Acoustic", "hex": "#090D16"}, {"name": "Liquid Platinum", "hex": "#E8ECF2"}, {"name": "Champagne Gold", "hex": "#D8C39E"}]}, {"id": "reedan", "cat": "identity", "featured": true, "year": "2026", "accent": "#C8A464", "title_ar": "رِيدان — REEDAN", "title_en": "REEDAN — Heritage Luxury Identity", "sub_ar": "هوية بصرية تراثية فاخرة · العقيق والذهب", "sub_en": "Heritage Luxury Brand Identity", "badge_ar": "هوية متكاملة", "badge_en": "Full Identity", "cover": "reedan_1", "video": null, "gallery": ["reedan_1", "reedan_2", "reedan_3", "reedan_4", "reedan_5", "reedan_6"], "story_ar": "هوية بصرية مستلهمة من العمارة اليمنية العريقة والعقيق اليماني، تمزج بين الأصالة الملكية والبساطة المعاصرة عبر رمز هندسي متماثل وألوان العقيق والذهب الشمباني.", "story_en": "A luxury brand rooted in Yemeni architectural heritage and carnelian craft, pairing a symmetrical geometric emblem with Yemeni Carnelian, Champagne Gold, and Alabaster Sand.", "deliverables_ar": ["شعار ثنائي اللغة", "نظام ألوان نسبي", "تغليف فاخر بشريط مطرز", "بروشور تراثي"], "deliverables_en": ["Bilingual Brand Mark", "Proportional Palette", "Ribbon Gift Packaging", "Heritage Brochure"], "palette": [{"name": "Yemeni Carnelian", "hex": "#2A0E12"}, {"name": "Champagne Gold", "hex": "#C8A464"}, {"name": "Alabaster Sand", "hex": "#EAE0D0"}, {"name": "Volcanic Obsidian", "hex": "#141311"}]}, {"id": "sadda", "cat": "identity", "featured": true, "year": "2026", "accent": "#C98A4B", "title_ar": "مثلث السدة — Al_sadda Triangle", "title_en": "Al_sadda Triangle — Specialty Café", "sub_ar": "هوية بصرية شاملة · 10 تطبيقات واقعية كاملة", "sub_en": "Complete Brand Identity · 10-Slide Real Rollout", "badge_ar": "هوية بصرية كاملة", "badge_en": "Full Brand Identity", "cover": "sadda_1", "video": null, "gallery": ["sadda_1", "sadda_2", "sadda_3", "sadda_4", "sadda_5", "sadda_6", "sadda_7", "sadda_8", "sadda_9", "sadda_10"], "story_ar": "هوية بصرية متكاملة لمقهى ومطعم «مثلث السدة» بُنيت على فلسفة هندسية من 6 ركائز تجمع التراث المعماري بالدفء العصري، وتم تطبيقها بالكامل عبر الواجهة، التصميم الداخلي، المنيو، الأكواب، علب التغليف، الأكياس، ودراجة التوصيل.", "story_en": "A comprehensive visual identity for Al_sadda Triangle built on a 6-point geometric logo philosophy, rolled out cohesively across exterior signage, interior architecture, menus, cups, packaging boxes, bags, tissues, and delivery fleet.", "deliverables_ar": ["الشعار وفلسفته الهندسية", "الواجهة والفضاء الداخلي", "المنيو وتجربة الكاشير", "التغليف والأكواب ودراجة التوصيل"], "deliverables_en": ["Logo & 6-Point Philosophy", "Facade & Interior Rollout", "Menu & Cashier Experience", "Packaging, Cups & Delivery Scooter"], "palette": [{"name": "Roasted Espresso", "hex": "#1E1713"}, {"name": "Warm Caramel", "hex": "#C98A4B"}, {"name": "Soft Cream", "hex": "#F4EFE6"}]}, {"id": "luxore3d", "cat": "3d", "featured": true, "year": "2026", "accent": "#E8872E", "title_ar": "عطر Luxore — إعلان 3D سينمائي", "title_en": "Luxore Perfume — 3D Commercial", "sub_ar": "Blender 3D · من الـ Clay Viewport للرندر النهائي", "sub_en": "Blender 3D · Clay Breakdown to Final Render", "badge_ar": "3D Blender · فيديو", "badge_en": "3D Blender · Film", "cover": "vid_luxore", "video": "vid_luxore", "gallery": ["vid_luxore"], "story_ar": "إعلان منتج ثلاثي الأبعاد بالكامل في Blender 3D يعرض كواليس البناء (Clay & Cloth Simulation & Particle Mist) ثم ينتقل إلى الرندر السينمائي النهائي بإضاءة ذهبية وانكسارات زجاجية واقعية.", "story_en": "A full Blender 3D product film revealing the clay viewport breakdown, cloth reveal, and particle mist simulation before cutting into the photorealistic gold-and-glass studio render.", "deliverables_ar": ["نمذجة زجاج كريستالي 3D", "محاكاة قماش ورذاذ", "إضاءة استوديو ومكساج SFX"], "deliverables_en": ["3D Crystal Modeling", "Cloth & Mist Simulation", "Studio Lighting & SFX"], "palette": [{"name": "Amber Gold", "hex": "#E8872E"}, {"name": "Basalt Dark", "hex": "#12100E"}]}, {"id": "salahi", "cat": "identity", "featured": false, "year": "2026", "accent": "#D92323", "title_ar": "الصَلاحي لقطع الغيار", "title_en": "AL-SALAHI — Auto & Moto Parts", "sub_ar": "هوية بصرية شاملة · 9 تطبيقات وموك أبات واقعية", "sub_en": "Complete Brand Identity · 9 Real Mockups & Apparel", "badge_ar": "هوية وتطبيقات", "badge_en": "Identity & Uniform", "cover": "salahi_cover", "video": null, "gallery": ["salahi_cover", "salahi_polo", "salahi_1", "salahi_2", "salahi_3", "salahi_4", "salahi_5", "salahi_6", "salahi_7"], "story_ar": "هوية بصرية حادة لقطاع قطع غيار السيارات والدراجات النارية، تمزج بين رمز التروس المتشابكة والمخطوطة العربية الجريئة بتباين الأسود الكربوني والأحمر القرمزي.", "story_en": "A bold industrial identity for auto & motorcycle spare parts fusing interlocking mechanical links with sharp Arabic calligraphy on carbon black and crimson red.", "deliverables_ar": ["شعار ومخطوطة", "تغليف أسود مطفي 3D", "يونيفورم بولو رسمي", "واجهة المعرض"], "deliverables_en": ["Logo & Calligraphy", "Matte Black Packaging", "Official Polo Uniform", "Showroom Facade"], "palette": [{"name": "Carbon Matte", "hex": "#111214"}, {"name": "Torque Red", "hex": "#D92323"}, {"name": "Steel Silver", "hex": "#E6E8EB"}]}, {"id": "mudhayaf", "cat": "identity", "featured": false, "year": "2026", "accent": "#DF8E26", "title_ar": "مضياف الطرف — الضيافة العربية", "title_en": "MUDHAYAF AL TAREF — Hospitality", "sub_ar": "هوية ضيافة فاخرة · لوحة شاملة + 7 موك أبات", "sub_en": "Luxury Hospitality Identity · Full Board + 7 Mockups", "badge_ar": "هوية ضيافة", "badge_en": "Hospitality Brand", "cover": "mudhayaf_board", "video": null, "gallery": ["mudhayaf_board", "mudhayaf_1", "mudhayaf_2", "mudhayaf_3", "mudhayaf_4", "mudhayaf_5", "mudhayaf_6", "mudhayaf_7"], "story_ar": "هوية ضيافة فاخرة تدمج حرف M مع إناء الضيافة والنخلة والهوية السعودية بأسلوب زخرفي ذهبي متكامل على خلفية خضراء ملكية.", "story_en": "An upscale hospitality brand merging the letter M with a traditional vessel and palm motif across storefront signage, tableware, cups, boxes, and chef aprons.", "deliverables_ar": ["شعار رمزي مركّب", "نمط هندسي مساند", "تطبيقات تغليف وضيافة", "واجهة مطعم مضيئة"], "deliverables_en": ["Composite Emblem", "Geometric Pattern", "Dining & Packaging Suite", "Illuminated Facade"], "palette": [{"name": "Royal Emerald", "hex": "#16291E"}, {"name": "Saffron Gold", "hex": "#DF8E26"}, {"name": "Warm Sand", "hex": "#EFD2AF"}]}, {"id": "itqan", "cat": "identity", "featured": false, "year": "2026", "accent": "#C99B3B", "title_ar": "عيادة الإتقان الطبية", "title_en": "ITQAN Medical Clinic", "sub_ar": "هوية طبية متكاملة · لوحة شاملة + 8 تطبيقات", "sub_en": "Medical Brand Identity · Full Board + 8 Applications", "badge_ar": "هوية طبية", "badge_en": "Medical Identity", "cover": "itqan_board", "video": null, "gallery": ["itqan_board", "itqan_1", "itqan_2", "itqan_3", "itqan_4", "itqan_5", "itqan_6", "itqan_7", "itqan_8"], "story_ar": "هوية طبية راقية تكسر نمطية العيادات التقليدية بدمج مخطوطة «الإتقان» مع خط نبض القلب الذهبي على خلفية كحلية عميقة وتطبيقات شاملة للعيادة والطاقم الطبي.", "story_en": "An elevated medical identity seamlessly integrating an ECG heartbeat line into Arabic calligraphy, applied across reception signage, physician coats, and stationery.", "deliverables_ar": ["شعار خطي + نبض", "لافتات استقبال وخارجية", "بطاقات عمل وقرطاسية", "تطريز الزي الطبي"], "deliverables_en": ["Calligraphic Pulse Mark", "Interior & Exterior Signs", "Stationery & Cards", "Medical Coat Embroidery"], "palette": [{"name": "Clinical Navy", "hex": "#0E2942"}, {"name": "Pulse Gold", "hex": "#C99B3B"}, {"name": "Sterile White", "hex": "#F8F9FA"}]}, {"id": "anaah", "cat": "identity", "featured": false, "year": "2026", "accent": "#C9A154", "title_ar": "أناة — للمحاماة والاستشارات القانونية", "title_en": "ANAAH — Legal & Law Firm", "sub_ar": "هوية بصرية قانونية فاخرة · ريل الهوية", "sub_en": "Luxury Legal Brand Identity · Identity Reel", "badge_ar": "هوية + ريل", "badge_en": "Identity + Reel", "cover": "anaah_1", "video": "vid_anaah", "gallery": ["anaah_1", "anaah_2", "anaah_3", "anaah_4", "anaah_5", "anaah_6", "anaah_7", "anaah_8", "anaah_9"], "story_ar": "هوية قانونية رصينة تجسّد الحكمة والهيبة والوقار. بُنيت المخطوطة بكتل متزنة مع تطبيقات فاخرة تشمل الختم الشمعي الذهبي، الختم النحاسي، الحقيبة الجلدية، وواجهة الرخام الزمردي.", "story_en": "An authoritative legal brand identity embodying poise and wisdom, featuring a sculpted Arabic wordmark paired with brass stamps, gold wax seals, leather briefcases, and emerald marble signage.", "deliverables_ar": ["مخطوطة قانونية", "تطبيقات الشمع والنحاس", "ريل هوية سريع", "قرطاسية وبطاقات عمل"], "deliverables_en": ["Calligraphic Wordmark", "Wax Seal & Brass Stamp", "Editorial Identity Reel", "Executive Stationery"], "palette": [{"name": "Emerald Abyss", "hex": "#07242D"}, {"name": "Sovereign Gold", "hex": "#C9A154"}, {"name": "Parchment Ivory", "hex": "#EAE5DC"}]}, {"id": "greendeli", "cat": "identity", "featured": false, "year": "2026", "accent": "#164A2C", "title_ar": "GREENDELI & COFFEE 412", "title_en": "GREENDELI & COFFEE 412", "sub_ar": "هوية مقهى بوتيك · تطبيقات أكواب ولوحات", "sub_en": "Boutique Café Brand Identity", "badge_ar": "هوية مقهى", "badge_en": "Café Identity", "cover": "green_1", "video": null, "gallery": ["green_1", "green_2", "green_3", "green_4", "green_5"], "story_ar": "هوية مقهى عصري تجمع بين دفء القهوة ونضارة الورقة الخضراء داخل أيقونة كوب واحدة، مع تطبيقات فوتوغرافية للوحة الدائرية وأكواب الماتشا والقبعات المطرزة.", "story_en": "A modern café identity uniting a coffee cup silhouette with an organic leaf and aromatic stars, showcased on circular blade signage, matcha cups, and embroidered caps.", "deliverables_ar": ["أيقونة كوب وورقة", "لوحة دائرية مضيئة", "أكواب ومنتجات مطرزة", "نسخة داكنة وفاتحة"], "deliverables_en": ["Cup & Leaf Emblem", "Circular Blade Sign", "Cups & Embroidered Merch", "Dark & Light Lockups"], "palette": [{"name": "Matcha Forest", "hex": "#164A2C"}, {"name": "Espresso Roast", "hex": "#3B2219"}, {"name": "Oat Cream", "hex": "#F2E9DC"}]}, {"id": "miqlamah", "cat": "identity", "featured": false, "year": "2026", "accent": "#C86D44", "title_ar": "مقلمة — MIQLAMAH", "title_en": "MIQLAMAH — Boutique Stationery", "sub_ar": "هوية بصرية متكاملة لمتجر قرطاسية عصري", "sub_en": "Modern Stationery Brand Identity", "badge_ar": "هوية وتغليف", "badge_en": "Identity & Merch", "cover": "miq_1", "video": null, "gallery": ["miq_1", "miq_2", "miq_3", "miq_4", "miq_5", "miq_6"], "story_ar": "هوية دافئة ومبتكرة لمتجر قرطاسية وأدوات مكتبية، تجمع بين مخطوطة عربية رشيقة وخطوط أيقونية دقيقة على باليت الكحلي والتراكوتا والكريمي.", "story_en": "A warm tactile identity for a modern stationery boutique blending fluid Arabic lettering and fine-line icons across notebooks, tote bags, pens, and storefront signage.", "deliverables_ar": ["مخطوطة مخصصة", "مجموعة قرطاسية كاملة", "حقيبة قماشية", "لوحة واجهة خارجية"], "deliverables_en": ["Custom Wordmark", "Full Stationery Kit", "Canvas Tote Bag", "Exterior Lightbox Sign"], "palette": [{"name": "Ink Navy", "hex": "#163042"}, {"name": "Terracotta Clay", "hex": "#C86D44"}, {"name": "Paper Cream", "hex": "#F3EBDD"}]}, {"id": "sait", "cat": "identity", "featured": false, "year": "2026", "accent": "#FB5F62", "title_ar": "صيت للدعاية والإعلان | SAIT", "title_en": "SAIT — Advertising Agency", "sub_ar": "هوية بصرية وشبكة هندسية 45° · تطبيقات طرقية", "sub_en": "Brand System · 45° Construction Grid", "badge_ar": "دراسة حالة هندسية", "badge_en": "Geometric Case Study", "cover": "sait_1", "video": null, "gallery": ["sait_1", "sait_2", "sait_3", "sait_4"], "story_ar": "نظام بصري هندسي لوكالة دعاية وإعلان بُني على زاوية قطع موحدة 45° بين العربي والإنجليزي، مع رقم «1» خفي داخل حرف S يرمز للريادة، وتطبيقات شملت اللوحات الرقمية الطرقية وواجهة الاستقبال.", "story_en": "An engineered agency identity built on a unified 45° bilingual cut axis, concealing the number '1' inside the negative space of the S mark, extended across architectural reception and urban monoliths.", "deliverables_ar": ["الشبكة الهندسية (n=2.65)", "تناغم عربي/إنجليزي 45°", "واجهة استقبال 3D", "لوحات طرقية رقمية"], "deliverables_en": ["Construction Grid (n=2.65)", "45° Bilingual Harmony", "3D Reception Wall", "Digital Street Monolith"], "palette": [{"name": "Royal Indigo", "hex": "#34205F"}, {"name": "Signal Coral", "hex": "#FB5F62"}, {"name": "Pure Silk", "hex": "#FCFBFD"}]}, {"id": "almarai3d", "cat": "3d", "featured": false, "year": "2026", "accent": "#1E78D6", "title_ar": "حليب المراعي — محاكاة سوائل 3D", "title_en": "Almarai Milk — 3D Fluid Simulation", "sub_ar": "إعلان منتجات تجاري · محاكاة سوائل ورذاذ", "sub_en": "Commercial Product Film · Fluid Dynamics", "badge_ar": "3D سوائل · فيديو", "badge_en": "3D Fluid · Video", "cover": "vid_almarai", "video": "vid_almarai", "gallery": ["vid_almarai"], "story_ar": "مشهد تجاري ديناميكي يجمع بين تاج انسكاب الحليب، حلقة السائل المدارية، انفجار القطرات بالحركة البطيئة، والضباب البارد لإبراز الطزاجة.", "story_en": "High-impact commercial fluid choreography featuring crown splashes, orbital milk rings, slow-motion droplet bursts, and chilled mist.", "deliverables_ar": ["محاكاة سوائل 3D", "إخراج حركة بطيئة", "تصميم صوتي SFX"], "deliverables_en": ["3D Fluid Simulation", "Slow-Motion Direction", "Impact Sound Design"], "palette": [{"name": "Almarai Blue", "hex": "#1E78D6"}, {"name": "Pure Milk", "hex": "#F5F7FA"}]}, {"id": "triple3d", "cat": "3d", "featured": false, "year": "2026", "accent": "#0088CC", "title_ar": "TRIPLE POWER — إعلان مشروب 3D", "title_en": "TRIPLE POWER — 3D Beverage Ad", "sub_ar": "رندر عبوة 3D بقطرات تكثيف وتوت طائر", "sub_en": "3D Can Render · Condensation & Dynamic Spin", "badge_ar": "3D منتج · فيديو", "badge_en": "3D Product · Video", "cover": "vid_triple", "video": "vid_triple", "gallery": ["vid_triple"], "story_ar": "لقطة إعلانية سريعة ومكثفة لعبوة مشروب طاقة بتفاصيل قطرات التبريد المعدنية ودوران 360° متزامن مع مؤثرات صوتية حادة.", "story_en": "Punchy 3D beverage commercial showcasing realistic condensation droplets, 360° kinetic can rotation, and floating blue raspberries.", "deliverables_ar": ["رندر معدن وتكثيف", "حركة كاميرا سريعة", "مزامنة صوتية"], "deliverables_en": ["Condensation Shader", "Kinetic Camera Move", "Beat-Synced SFX"], "palette": [{"name": "Electric Blue", "hex": "#0088CC"}, {"name": "Crimson Bolt", "hex": "#E02E24"}]}, {"id": "leader3d", "cat": "3d", "featured": false, "year": "2026", "accent": "#F5A623", "title_ar": "عصير ليدر مانجو — باك شوت 3D", "title_en": "Leader Mango — 3D Packshot", "sub_ar": "تصميم عبوة 3D مع مكعبات ثلج وإضاءة دافئة", "sub_en": "3D Packaging Packshot & Ice Render", "badge_ar": "3D باك شوت · فيديو", "badge_en": "3D Packshot · Video", "cover": "vid_leader3d", "video": "vid_leader3d", "gallery": ["vid_leader3d"], "story_ar": "لقطة ختامية تجارية (Packshot) لعلبة عصير ليدر مانجو بإضاءة استوديو تبرز خامة الكرتون ولمعان مكعبات الثلج الزجاجية.", "story_en": "Studio-lit 3D commercial packshot for Leader Mango juice featuring realistic carton texture and translucent ice cubes.", "deliverables_ar": ["باك شوت 3D", "خامات وإضاءة واقعية"], "deliverables_en": ["3D Packshot", "Studio Materials & Lighting"], "palette": [{"name": "Mango Gold", "hex": "#F5A623"}, {"name": "Leaf Green", "hex": "#2A6B37"}]}, {"id": "finjan", "cat": "motion", "featured": false, "year": "2026", "accent": "#E64823", "title_ar": "بودكاست فنجان — الخوف قبل التجربة", "title_en": "Finjan Podcast — Editorial 60fps Edit", "sub_ar": "موشن تحريري 60fps · مقارنة قبل/بعد + 3D", "sub_en": "60fps Editorial Motion · Raw vs Final + 3D", "badge_ar": "60FPS · نجم البورتفوليو", "badge_en": "60FPS · Signature Piece", "cover": "vid_finjan", "video": "vid_finjan", "gallery": ["vid_finjan"], "story_ar": "عمل إخراجي تحريري بمعدل 60 إطاراً في الثانية يبدأ بمقارنة «قبل Raw / بعد Edit»، يمزج بين التايبوجرافي الحركي المتزامن مع الصوت، الانقلاب اللوني الداكن/العاجي، ومشهد الدرج ثلاثي الأبعاد.", "story_en": "A signature 60fps editorial podcast edit opening with a Raw-vs-Final split, combining voice-synced kinetic Arabic typography, dark/ivory polarity flips, and custom 3D metaphors.", "deliverables_ar": ["موشن تحريري 60fps", "مشهد 3D مخصص", "تصميم صوتي ومزامنة"], "deliverables_en": ["60fps Editorial Motion", "Custom 3D Metaphor", "Precision Audio Sync"], "palette": [{"name": "Obsidian", "hex": "#121315"}, {"name": "Stone Ivory", "hex": "#F5F2EB"}, {"name": "Vermilion", "hex": "#E64823"}]}, {"id": "alwadi", "cat": "motion", "featured": false, "year": "2026", "accent": "#F26522", "title_ar": "محلات الوادي لمواد البناء", "title_en": "Al-Wadi Building Materials — Commercial", "sub_ar": "إعلان تجاري سينمائي · AI + 3D + خريطة طبوغرافية", "sub_en": "Cinematic Commercial · 3D Map & Visual FX", "badge_ar": "إعلان سينمائي · فيديو", "badge_en": "Cinematic Ad · Video", "cover": "vid_alwadi", "video": "vid_alwadi", "gallery": ["vid_alwadi"], "story_ar": "إعلان تجاري متكامل يبدأ بمشهد معماري مهيب وينتقل عبر بطاقات زجاجية متحطمة، استعراض سينمائي لمواد البناء (أسمنت، حديد، خشب، كري، كهرباء)، خريطة طبوغرافية ثلاثية الأبعاد لليمن، وختام شعار معدني بارز.", "story_en": "A cinematic commercial spanning dramatic architectural visuals, rapid material cuts, a 3D topographic Yemen map pinpointing the store location, and a metallic concrete logo finale.", "deliverables_ar": ["إخراج إعلاني 40 ثانية", "خريطة 3D طبوغرافية", "تحريك شعار معدني"], "deliverables_en": ["40s Commercial Direction", "3D Topographic Map", "Metallic Logo Finale"], "palette": [{"name": "Industrial Orange", "hex": "#F26522"}, {"name": "Concrete Dark", "hex": "#181A1C"}]}, {"id": "yaqeen", "cat": "motion", "featured": false, "year": "2026", "accent": "#C99A49", "title_ar": "سورة الشرح — فإن مع العسر يسرا", "title_en": "Surah Ash-Sharh — Poetic 60fps Reel", "sub_ar": "موشن تحريري هادئ 60fps · تدرج دافئ وعاجي", "sub_en": "Minimalist Editorial Typography 60fps", "badge_ar": "60FPS · تحريري", "badge_en": "60FPS · Editorial", "cover": "vid_yaqeen", "video": "vid_yaqeen", "gallery": ["vid_yaqeen"], "story_ar": "قطعة بصرية تأملية تعتمد على هدوء الإيقاع، التشكيل العربي الدقيق، والانتقال الناعم من الدفء الداكن إلى النقاء العاجي عند ذروة المعنى.", "story_en": "A serene editorial motion piece balancing refined Arabic typography, subtle warm lighting, and a poetic transition from dark amber to luminous ivory.", "deliverables_ar": ["تايبوجرافي عربي مشكّل", "تحول لوني سلس", "إيقاع بصري 60fps"], "deliverables_en": ["Vocalized Arabic Type", "Seamless Polarity Shift", "60fps Visual Pacing"], "palette": [{"name": "Warm Umber", "hex": "#2A1F14"}, {"name": "Gilded Sand", "hex": "#C99A49"}, {"name": "Ivory", "hex": "#F5F2EB"}]}, {"id": "khaled_ex", "cat": "motion", "featured": false, "year": "2026", "accent": "#F5D01A", "title_ar": "خالد حميد للصرافة والتحويلات", "title_en": "Khaled Hamid Exchange — Motion Ad", "sub_ar": "إعلان موشن جرافيك تجاري متكامل (46 ثانية)", "sub_en": "Commercial Explainer Motion Graphics", "badge_ar": "موشن تجاري · فيديو", "badge_en": "Motion Ad · Video", "cover": "vid_khaled", "video": "vid_khaled", "gallery": ["vid_khaled"], "story_ar": "إعلان موشن جرافيك مالي متكامل بتحريك شخصيات وبطاقات خدمات متسلسلة وانتقالات سلسة بين الداكن والأبيض الشبكي مع تعليق صوتي احترافي.", "story_en": "Full-length commercial motion graphics ad featuring character animation, slick service-card carousels, and clean dark/light visual pacing.", "deliverables_ar": ["تحريك شخصيات 2D", "بطاقات خدمات تفاعلية", "مونتاج ومكساج"], "deliverables_en": ["2D Character Motion", "Service Card System", "Full Audio Mix"], "palette": [{"name": "Currency Gold", "hex": "#F5D01A"}, {"name": "Vault Charcoal", "hex": "#18191B"}]}, {"id": "brand_explainer", "cat": "motion", "featured": false, "year": "2026", "accent": "#0B8CA8", "title_ar": "موشن الهوية البصرية — سوسن الشجاع", "title_en": "What is Brand Identity? — Explainer", "sub_ar": "موشن جرافيك توضيحي بسرد بصري ذكي (53 ثانية)", "sub_en": "Vector Motion Explainer Video (53s)", "badge_ar": "موشن توضيحي · فيديو", "badge_en": "Explainer · Video", "cover": "vid_brandmotion", "video": "vid_brandmotion", "gallery": ["vid_brandmotion"], "story_ar": "فيديو موشن جرافيك يشرح مفهوم الهوية البصرية بأسلوب قريب للناس عبر تشبيه الهوية اليمنية وتجربة أبل برسوم فيكتور نظيفة وانتقالات سريعة.", "story_en": "A crisp vector explainer illustrating brand identity through cultural attire metaphors and global brand cues with clean kinetic transitions.", "deliverables_ar": ["رسم وتحريك فيكتور", "إخراج سردي 53 ثانية", "تحريك شعار الختام"], "deliverables_en": ["Vector Illustration & Motion", "53s Narrative Direction", "Outro Signature Reveal"], "palette": [{"name": "Cerulean", "hex": "#0B8CA8"}, {"name": "Deep Teal", "hex": "#073B4C"}]}, {"id": "alalimi", "cat": "motion", "featured": false, "year": "2026", "accent": "#C92A2A", "title_ar": "العليمي للإنتاج المرئي والتسويق", "title_en": "Al-Alimi Production — Promo Reel", "sub_ar": "مونتاج وموشن ريلز تجاري لوكالة إنتاج", "sub_en": "Commercial Talking-Head & Motion Reel", "badge_ar": "ريل تجاري · فيديو", "badge_en": "Commercial Reel", "cover": "vid_alalimi", "video": "vid_alalimi", "gallery": ["vid_alalimi"], "story_ar": "مونتاج ريل تسويقي احترافي يجمع بين المتحدث ولقطات B-Roll سينمائية وبطاقات نقاط مرقمة وكابشن حي متزامن مع الكلام.", "story_en": "High-retention commercial reel blending speaker framing, luxury B-roll inserts, numbered highlight cards, and dynamic Arabic captions.", "deliverables_ar": ["مونتاج ريلز احترافي", "بطاقات موشن مرقمة", "كابشن متزامن"], "deliverables_en": ["Commercial Reel Edit", "Numbered Motion Cards", "Dynamic Captions"], "palette": [{"name": "Studio Navy", "hex": "#102145"}, {"name": "Accent Red", "hex": "#C92A2A"}]}, {"id": "naqsh", "cat": "motion", "featured": false, "year": "2026", "accent": "#D8C5A8", "title_ar": "نقش كافيه — تحريك شعار سينمائي", "title_en": "Naqsh Cafe — Custom Logo Animation", "sub_ar": "تحريك خط عربي مخصص مع تصاعد بخار القهوة", "sub_en": "Bespoke Arabic Calligraphy Reveal", "badge_ar": "تحريك شعار · فيديو", "badge_en": "Logo Motion · Video", "cover": "vid_naqsh", "video": "vid_naqsh", "gallery": ["vid_naqsh"], "story_ar": "تحريك شعار مصمم خصيصاً لـ «نقش كافيه» يرسم انحناءات الخط العربي بانسيابية مع الزخرفة الهندسية وبخار الفنجان بلمسة دافئة وهادئة.", "story_en": "Custom-crafted calligraphic reveal for Naqsh Cafe tracing fluid Arabic strokes, geometric ornament, and rising coffee steam.", "deliverables_ar": ["تحريك خط عربي مخصص", "مؤثرات صوتية دافئة"], "deliverables_en": ["Custom Stroke Reveal", "Warm Foley & Sound"], "palette": [{"name": "Roasted Coffee", "hex": "#3B2A20"}, {"name": "Cream Silk", "hex": "#EFE6D8"}]}, {"id": "mahanashi", "cat": "motion", "featured": false, "year": "2026", "accent": "#D4A037", "title_ar": "المحنشي للتجارة والاستيراد — 3D", "title_en": "Al-Mahanashi Trade — 3D Logo Reveal", "sub_ar": "تحريك شعار تجاري 3D · النسر الذهبي والكرة الأرضية", "sub_en": "Corporate 3D Logo Animation", "badge_ar": "تحريك 3D · فيديو", "badge_en": "3D Logo · Video", "cover": "vid_mahanashi", "video": "vid_mahanashi", "gallery": ["vid_mahanashi"], "story_ar": "مقدمة شعار 3D لشركة تجارة واستيراد تبدأ بتكوّن الكرة الأرضية واندفاع النسر الذهبي ليكشف عن الشعار المجسم بتوهج احترافي.", "story_en": "Corporate 3D logo animation opening with a glowing wireframe globe and golden eagle sweep into a sculpted metallic lockup.", "deliverables_ar": ["تجسيم وتحريك 3D", "إضاءة معدنية ذهبية"], "deliverables_en": ["3D Sculpt & Reveal", "Metallic Gold Lighting"], "palette": [{"name": "Trade Gold", "hex": "#D4A037"}, {"name": "Globe Blue", "hex": "#1B63B8"}]}, {"id": "eagles", "cat": "motion", "featured": false, "year": "2026", "accent": "#D9A738", "title_ar": "نسور الحجفة — تحريك شعار رياضي", "title_en": "Al-Hajfah Eagles — Sports Logo Reveal", "sub_ar": "إخراج سينمائي رياضي · معدن وشرارات وأجنحة ذهبية", "sub_en": "Cinematic Sports Emblem Animation", "badge_ar": "إخراج رياضي · فيديو", "badge_en": "Sports Reveal · Video", "cover": "vid_eagles", "video": "vid_eagles", "gallery": ["vid_eagles"], "story_ar": "تحريك شعار رياضي حماسي يبدأ بجزيئات ذهبية ودخان وبرق يكشف الدرع المعدني ثم تنفرد الأجنحة الذهبية مع هتاف المدرجات.", "story_en": "High-energy sports intro with golden particle trails, electric arcs, metallic shield reveal, and unfolding golden wings.", "deliverables_ar": ["مؤثرات جزيئات وبرق", "تحريك أجنحة 3D", "مكساج صوتي حماسي"], "deliverables_en": ["Particles & Lightning FX", "Unfolding Wings Motion", "Stadium Audio Mix"], "palette": [{"name": "Trophy Gold", "hex": "#D9A738"}, {"name": "Armor Steel", "hex": "#1E2228"}]}, {"id": "albaik", "cat": "motion", "featured": false, "year": "2026", "accent": "#E32619", "title_ar": "البيك — تحريك شعار 3D (تجريبي)", "title_en": "AlBaik — 3D Logo Concept Reveal", "sub_ar": "مشروع تجريبي · تجسيم 3D والتفاف كاميرا سينمائي", "sub_en": "Concept Passion Project · 3D Extrusion", "badge_ar": "تحريك 3D · تجريبي", "badge_en": "3D Concept · Experimental", "cover": "vid_albaik", "video": "vid_albaik", "gallery": ["vid_albaik"], "story_ar": "إعادة تصور وتحريك تجريبي لشعار البيك بتجسيم ثلاثي الأبعاد، وهج ناري أولي، والتفاف كاميرا درامي يبرز سماكة الشعار ولمعانه.", "story_en": "A 3D concept animation reimagining the AlBaik emblem with fiery particle emergence, deep 3D extrusion, and dramatic camera sweep.", "deliverables_ar": ["تجسيم 3D كامل", "مؤثرات وهج وشرار", "تصميم صوتي"], "deliverables_en": ["Full 3D Extrusion", "Fire & Flare FX", "Cinematic SFX"], "palette": [{"name": "AlBaik Red", "hex": "#E32619"}, {"name": "Studio Black", "hex": "#141416"}]}, {"id": "leader_social", "cat": "social", "featured": false, "year": "2026", "accent": "#E6392E", "title_ar": "حملة عصير ليدر — سوشيال ميديا", "title_en": "Leader Juice — Social Campaign", "sub_ar": "باقة مجمّعة + 4 تصاميم إعلانية منفردة", "sub_en": "Complete Pack + 4 Individual Ad Posters", "badge_ar": "حملة سوشيال ميديا", "badge_en": "Social Media Campaign", "cover": "leader_social_1", "video": null, "gallery": ["leader_social_1", "leader_1", "leader_2", "leader_3", "leader_4"], "story_ar": "حملة إعلانية شبابية وعائلية لعصير ليدر (مانجو وجوافة) بألوان مشرقة ودمج تصويري حيوي وشعارات قريبة من الجمهور اليمني.", "story_en": "A bright, joyful commercial social campaign for Leader Mango & Guava juices featuring dynamic compositing and audience-first Arabic copy.", "deliverables_ar": ["4 تصاميم حملة", "دمج تصويري إعلاني", "خطوط وعناوين تجارية"], "deliverables_en": ["4 Campaign Visuals", "Ad Compositing", "Commercial Typography"], "palette": [{"name": "Juice Red", "hex": "#E6392E"}, {"name": "Sun Mango", "hex": "#F7B500"}]}, {"id": "sauvage", "cat": "social", "featured": false, "year": "2026", "accent": "#2E5B9A", "title_ar": "حملة Dior Sauvage — سوشيال ميديا", "title_en": "Dior Sauvage — Social Media Campaign", "sub_ar": "باقة مجمّعة + 6 تصاميم إعلانية فاخرة منفردة", "sub_en": "Complete Pack + 6 Individual Luxury Posters", "badge_ar": "حملة سوشيال ميديا", "badge_en": "Social Media Campaign", "cover": "sauvage_1", "video": null, "gallery": ["sauvage_1", "dior_1", "dior_2", "dior_3", "dior_4", "dior_5", "dior_6"], "story_ar": "حملة سوشيال ميديا فاخرة لـ 6 بوسترات متناسقة تركز على «الحضور الذي لا يُنسى» بتقنيات دمج الإضاءة الليلية والتايبوجرافي المتمدد خلف المنتج.", "story_en": "A cohesive 6-poster luxury perfume social campaign combining moody midnight lighting, dramatic depth, and editorial Arabic headlines.", "deliverables_ar": ["6 بوسترات حملة متكاملة", "كتابة إعلانية فاخرة", "معالجة ضوئية"], "deliverables_en": ["6-Poster Campaign", "Luxury Arabic Copy", "Studio Retouching"], "palette": [{"name": "Midnight Dior", "hex": "#0B1930"}, {"name": "Ice Silver", "hex": "#D9E4F5"}]}];
+    const REVIEWS_DATA = [{"id": "r1", "img": "rev_1", "tag_ar": "01 · موشن جرافيك", "tag_en": "01 · Motion Graphics", "quote_ar": "«الثاني رهيب رهيب فخم جداً… حتى الصوت رهيب، أحييك على الإبداع هذا والله فنان»", "quote_en": "“Insanely luxurious, even the sound design is next level — true artist.”"}, {"id": "r2", "img": "rev_2", "tag_ar": "02 · تصميم وهوية", "tag_en": "02 · Brand Identity", "quote_ar": "«اعتمد… بعدين أنت ما يحتاج أي شي حلو اعمله» — ثقة كاملة في التوجيه البصري", "quote_en": "“Approved immediately — I trust your creative eye completely.”"}, {"id": "r3", "img": "rev_3", "tag_ar": "03 · إعلان تجاري", "tag_en": "03 · Commercial Ad", "quote_ar": "«تسلم يا غالي والله حلو… ممتاز يا غالي» — بعد استلام الإعلان الترويجي", "quote_en": "“Absolutely awesome and spot-on delivery on the commercial ad.”"}, {"id": "r4", "img": "rev_4", "tag_ar": "04 · هوية بصرية", "tag_en": "04 · Visual Identity", "quote_ar": "«الله يوفقك أنت إلا دوس وبشّر بزبائن» — توصية مستمرة بعد التسليم", "quote_en": "“Keep pushing at this level — clients will keep coming by referral.”"}, {"id": "r5", "img": "rev_5", "tag_ar": "05 · تطبيق هوية", "tag_en": "05 · Identity Rollout", "quote_ar": "«يا سلام عليك… قوة صح» — رد فعل العميل على تصور الواجهة والهوية", "quote_en": "“Whoa, real power and luxury on the storefront identity rollout!”"}];
+
+    const I18N = {
+      ar: {
+        brandName: 'هاشم فهد',
+        navFeatured: 'المختارات',
+        navServices: 'التخصصات',
+        navWorks: 'الأعمال',
+        navReviews: 'آراء العملاء',
+        navBuilder: 'صمّم مشروعك',
+        navCta: 'ابدأ مشروعك',
+        hudStatus: 'نخبة الأعمال · 2024–2026',
+        heroMegaPrimary: 'هاشم فهد',
+        scrollCue: 'استكشف',
+        heroEyebrow: 'مصمم هويات بصرية · 3D · موشن جرافيك 60fps',
+        heroTitle1: 'هويّة تُرى…',
+        heroTitle2: 'وقيمة لا تُنسى.',
+        heroSub: 'أنا هاشم فهد — أصمم للعلامات الطموحة هويات بصرية هندسية، إعلانات 3D سينمائية، وموشن جرافيك 60fps ترفع هيبة البراند وتُقنع العميل من النظرة الأولى.',
+        heroBtnWorks: 'استعرض 30+ عملاً حقيقياً',
+        heroBtnBrief: 'صمّم طلب مشروعك',
+        stat1: 'أعمال وهويات منجزة',
+        stat2: 'موشن وإخراج 4K',
+        stat3: 'بليندر وإخراج إعلاني',
+        heroRoleBadge: 'مخرج هويات بصرية و 3D',
+        heroLocation: 'إب، اليمن · عمل عالمي',
+        manifesto: 'لا أصمم مجرد شعارات جميلة… أنا أصنع هيبةً بصرية تُرى من النظرة الأولى، وتجعل علامتك التجارية الخيار الوحيد في ذهن العميل.',
+        featuredHeading: 'نخبة الأعمال · 2024–2026',
+        featuredSub: 'تنقّل بين أقوى 6 أعمال في الهويات والـ 3D والموشن 60fps، أو افتح دراسة الحالة الكاملة لأي مشروع.',
+        openCaseStudy: 'فتح دراسة الحالة',
+        discHeading: 'تخصصات الاستوديو',
+        discSub: 'اضغط على أي تخصص للانتقال مباشرة إلى أعماله الحقيقية في المعرض.',
+        worksHeading: 'معرض الأعمال الكامل',
+        revHeading: 'آراء العملاء الحقيقية',
+        revSub: 'لقطات حقيقية من محادثات العملاء بعد استلام هوياتهم وإعلاناتهم — اضغط على أي بطاقة لتكبيرها.',
+        builderHeading: 'صمّم طلب مشروعك في 30 ثانية',
+        builderSub: 'اختر الخدمات والمدة المطلوبة، وسنجهّز لك رسالة طلب احترافية جاهزة للإرسال المباشر على واتساب.',
+        builderStep1: '1 · اختر الخدمات المطلوبة',
+        builderStep2: '2 · الإطار الزمني المفضل',
+        builderBrandLabel: 'اسم المشروع / البراند',
+        builderNotesLabel: 'ملاحظة سريعة (اختياري)',
+        builderPreviewTitle: 'معاينة رسالة الطلب المباشر',
+        builderSendBtn: 'إرسال الطلب عبر واتساب',
+        copyPhoneBtn: 'نسخ الرقم: +967 778 941 801',
+        footerTitle: 'الشغل الفخم يبدأ برسالة.',
+        cmsOpenBtn: 'إدارة وإضافة الأعمال (Studio CMS)',
+        modalStoryLabel: 'فكرة وتوجيه المشروع',
+        modalPaletteLabel: 'النظام اللوني (اضغط لنسخ الكود)',
+        modalOrderBtn: 'اطلب مشروعاً بهذا المستوى',
+        cmsTitle: 'إضافة وإدارة الأعمال الجديدة',
+        cmsTitleAr: 'اسم المشروع (عربي) *',
+        cmsTitleEn: 'اسم المشروع (إنجليزي) *',
+        cmsCat: 'القسم',
+        cmsColor: 'لون التمييز (HEX)',
+        cmsStoryAr: 'وصف وفكرة المشروع (عربي)',
+        cmsImgUpload: 'صورة الغلاف (ارفع من جهازك)',
+        cmsVideoUrl: 'رابط فيديو MP4 (اختياري)',
+        cmsAddBtn: 'إضافة للمعرض فوراً',
+        cmsExportBtn: 'تصدير projects.json',
+        cmsResetBtn: 'استعادة الافتراضي',
+        catAll: 'الكل',
+        catIdentity: 'تصميم الهويات',
+        cat3d: '3D ومنتجات',
+        catMotion: 'موشن وبودكاست 60fps',
+        catSocial: 'السوشيال ميديا',
+        copied: 'تم النسخ بنجاح',
+        addedToast: 'تمت إضافة المشروع بنجاح إلى المعرض!',
+        videoCanvasNote: 'الفيديو الكامل بجودة HD مدمج وجاهز للتشغيل المباشر في نسخة النشر (ملف ZIP).'
+      },
+      en: {
+        brandName: 'Hashem Fahd',
+        navFeatured: 'Featured',
+        navServices: 'Disciplines',
+        navWorks: 'Archive',
+        navReviews: 'Reviews',
+        navBuilder: 'Build Brief',
+        navCta: 'Start a Project',
+        hudStatus: 'AVAILABLE FOR SELECT PROJECTS · 2026',
+        heroMegaPrimary: 'HASHEM FAHD',
+        scrollCue: 'SCROLL',
+        heroEyebrow: 'Brand Identity · 3D Product Ads · 60fps Motion',
+        heroTitle1: 'Identity Seen.',
+        heroTitle2: 'Value Unforgettable.',
+        heroSub: 'I am Hashem Fahd — crafting engineered brand identities, cinematic Blender 3D commercials, and 60fps editorial motion that elevate ambitious brands from the very first glance.',
+        heroBtnWorks: 'Explore 30+ Curated Works',
+        heroBtnBrief: 'Build Project Brief',
+        stat1: 'Completed Works',
+        stat2: '4K Motion & Reels',
+        stat3: 'Blender & AI Direction',
+        heroRoleBadge: 'Brand & 3D Creative Director',
+        heroLocation: 'Ibb, Yemen · Worldwide',
+        manifesto: 'I do not just design pretty logos — I architect visual authority seen at first glance, positioning your brand as the unmistakable choice.',
+        featuredHeading: 'Selected Works · 2024–2026',
+        featuredSub: 'Switch through 6 flagship pieces across Branding, 3D, and 60fps Motion, or open any full Case Study.',
+        openCaseStudy: 'Open Case Study',
+        discHeading: 'Studio Disciplines',
+        discSub: 'Click any discipline to jump straight to its real works in the archive.',
+        worksHeading: 'Complete Portfolio Archive',
+        revHeading: 'Verified Client Proof',
+        revSub: 'Real WhatsApp reactions from clients upon delivery — click any card to inspect.',
+        builderHeading: 'Build Your Project Brief in 30s',
+        builderSub: 'Select your services and timeline to generate a structured brief ready for WhatsApp.',
+        builderStep1: '1 · Select Services',
+        builderStep2: '2 · Preferred Timeline',
+        builderBrandLabel: 'Brand / Project Name',
+        builderNotesLabel: 'Quick Note (Optional)',
+        builderPreviewTitle: 'Live WhatsApp Brief Preview',
+        builderSendBtn: 'Send Brief via WhatsApp',
+        copyPhoneBtn: 'Copy Number: +967 778 941 801',
+        footerTitle: 'Iconic work starts with one message.',
+        cmsOpenBtn: 'Manage & Add Works (Studio CMS)',
+        modalStoryLabel: 'Concept & Creative Direction',
+        modalPaletteLabel: 'Color System (Click HEX to copy)',
+        modalOrderBtn: 'Request a Project at This Level',
+        cmsTitle: 'Add & Manage Portfolio Works',
+        cmsTitleAr: 'Project Title (Arabic) *',
+        cmsTitleEn: 'Project Title (English) *',
+        cmsCat: 'Category',
+        cmsColor: 'Accent Color (HEX)',
+        cmsStoryAr: 'Project Story / Concept',
+        cmsImgUpload: 'Cover Image (Upload)',
+        cmsVideoUrl: 'MP4 Video Path / URL (Optional)',
+        cmsAddBtn: 'Add to Archive Live',
+        cmsExportBtn: 'Export projects.json',
+        cmsResetBtn: 'Reset Defaults',
+        catAll: 'All',
+        catIdentity: 'Brand Identities',
+        cat3d: '3D & Products',
+        catMotion: 'Motion & 60fps Reels',
+        catSocial: 'Social Media',
+        copied: 'Copied to clipboard',
+        addedToast: 'Project added live to your portfolio!',
+        videoCanvasNote: 'Full HD MP4 video is bundled and plays natively in the deployable ZIP package.'
+      }
+    };
+
+    const DISCIPLINES = [
+      { num: '01', cat: 'identity', ar: 'تصميم الهويات البصرية', en: 'Brand Identities & Systems', desc_ar: 'شعارات مخصصة · شبكات بناء · باليت ألوان · تطبيقات وموك أبات واقعية', desc_en: 'Custom marks · Construction grids · Color systems · Full rollout', preview: 'sabq_1' },
+      { num: '02', cat: 'motion', ar: 'الموشن جرافيك والريلز', en: '60fps Motion, Reels & Logo Reveals', desc_ar: 'موشن 60fps · إخراج بودكاست · إعلانات تجارية · تحريك شعارات احترافي', desc_en: '60fps reels · Podcast edits · Commercials · Bespoke logo reveals', preview: 'vid_finjan' },
+      { num: '03', cat: '3d', ar: 'الإعلانات ثلاثية الأبعاد (3D)', en: '3D Product Commercials & Simulations', desc_ar: 'Blender 3D · محاكاة سوائل وإضاءة استوديو 4K للمنتجات الفاخرة', desc_en: 'Blender 3D · Fluid sims · 4K luxury product studio renders', preview: 'vid_luxore' },
+      { num: '04', cat: 'social', ar: 'تصاميم السوشيال ميديا', en: 'Social Media Ad Campaigns', desc_ar: 'حملات إعلانية متكاملة · إخراج بصري فاخر يجذب الانتباه ويضاعف التفاعل', desc_en: 'Cohesive ad series · Luxury visual direction built for conversion', preview: 'sauvage_1' }
+    ];
+
+    const BRIEF_SERVICES = [
+      { id: 'identity', ar: 'هوية بصرية متكاملة', en: 'Full Brand Identity' },
+      { id: '3d', ar: 'إعلان منتج 3D', en: '3D Product Ad' },
+      { id: 'motion', ar: 'موشن / ريل 60fps', en: '60fps Motion Reel' },
+      { id: 'logo_anim', ar: 'تحريك شعار سينمائي', en: 'Logo Animation' },
+      { id: 'social', ar: 'حملة سوشيال ميديا', en: 'Social Media Campaign' }
+    ];
+    const BRIEF_TIMELINES = [
+      { id: 'urgent', ar: 'عاجل (خلال أسبوع)', en: 'Urgent (1 Week)' },
+      { id: 'standard', ar: 'قياسي (2 - 3 أسابيع)', en: 'Standard (2–3 Weeks)' },
+      { id: 'flexible', ar: 'مرن / استكشاف', en: 'Flexible / Exploratory' }
+    ];
+
+    // State
+    let lang = 'ar';
+    let activeFilter = 'all';
+    let featuredIdx = 0;
+    let projects = loadProjects();
+    let selectedServices = new Set(['identity']);
+    let selectedTimeline = 'standard';
+
+    function loadProjects() {
+      try {
+        const custom = JSON.parse(localStorage.getItem('hashem_custom_projects') || '[]');
+        if (Array.isArray(custom) && custom.length) return [...custom, ...BASE_PROJECTS];
+      } catch (e) {}
+      return [...BASE_PROJECTS];
+    }
+
+    function resolveImg(key) {
+      if (!key) return '';
+      if (key.startsWith('data:') || key.startsWith('http') || key.startsWith('assets/')) return key;
+      return IMG_MAP[key] || '';
+    }
+
+    function resolveVid(key) {
+      if (!key) return null;
+      if (key.startsWith('http') || key.startsWith('assets/')) return key;
+      return `assets/vid/${key}.mp4`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${I18N[lang].copied}: ${text}`)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`${I18N[lang].copied}: ${text}`); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // ===== RENDER FUNCTIONS =====
+    function applyLanguage() {
+      const dict = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('lang-toggle').textContent = lang === 'ar' ? 'EN' : 'عربي';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById('stat-projects').textContent = Math.max(30, projects.length) + '+';
+      renderManifesto();
+      renderFeatured();
+      renderDisciplines();
+      renderFilters();
+      renderWorks();
+      renderReviews();
+      renderBriefBuilder();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderManifesto() {
+      const el = document.getElementById('manifesto-text');
+      const words = I18N[lang].manifesto.split(' ');
+      el.innerHTML = words.map((w, i) => `<span class="manifesto-word inline-block mx-1" data-idx="${i}">${w}</span>`).join(' ');
+      updateManifestoScroll();
+    }
+
+    function updateManifestoScroll() {
+      const sec = document.getElementById('manifesto');
+      const words = sec.querySelectorAll('.manifesto-word');
+      if (!words.length) return;
+      const rect = sec.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const progress = Math.min(1, Math.max(0, (vh * 0.78 - rect.top) / (rect.height + vh * 0.25)));
+      const litCount = Math.ceil(progress * words.length);
+      words.forEach((w, idx) => w.classList.toggle('lit', idx < litCount));
+    }
+
+    function getFeaturedList() {
+      const f = projects.filter(p => p.featured);
+      return f.length ? f : projects.slice(0, 6);
+    }
+
+    function renderFeatured() {
+      const list = getFeaturedList();
+      if (featuredIdx >= list.length) featuredIdx = 0;
+      const item = list[featuredIdx];
+      const title = lang === 'ar' ? item.title_ar : item.title_en;
+      const story = lang === 'ar' ? item.story_ar : item.story_en;
+      const badge = lang === 'ar' ? item.badge_ar : item.badge_en;
+
+      document.getElementById('feat-index').textContent = `0${featuredIdx + 1} / 0${list.length}`;
+      document.getElementById('feat-badge').textContent = badge;
+      document.getElementById('feat-title').textContent = title;
+      document.getElementById('feat-story').textContent = story;
+      document.getElementById('feat-img').src = resolveImg(item.cover);
+      document.getElementById('feat-img').alt = title;
+      document.getElementById('featured-glow').style.backgroundColor = item.accent || '#E64823';
+      document.getElementById('feat-video-badge').classList.toggle('hidden', !item.video);
+
+      const palEl = document.getElementById('feat-palette');
+      palEl.innerHTML = (item.palette || []).map(c =>
+        `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ivory/5 border border-ivory/10 text-[11px] text-ivory/75 ltr-num">
+          <span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${c.hex}"></span>${c.hex}
+        </span>`
+      ).join('');
+
+      document.getElementById('feat-open-btn').onclick = () => openCaseModal(item.id);
+      document.getElementById('feat-media-wrap').onclick = () => openCaseModal(item.id);
+
+      const dock = document.getElementById('feat-dock');
+      dock.innerHTML = list.map((p, i) => `
+        <button type="button" data-feat="${i}" class="feat-dock-btn flex items-center gap-2.5 px-3 py-2 rounded-xl border transition shrink-0 cursor-pointer ${i === featuredIdx ? 'bg-vermilion/20 border-vermilion text-ivory' : 'bg-ivory/5 border-ivory/10 text-ivory/65 hover:text-ivory'}">
+          <img src="${resolveImg(p.cover)}" alt="" class="w-9 h-9 rounded-lg object-cover" />
+          <span class="text-xs font-semibold max-w-[130px] truncate">${lang === 'ar' ? p.title_ar : p.title_en}</span>
+        </button>
+      `).join('');
+      dock.querySelectorAll('.feat-dock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          featuredIdx = Number(btn.getAttribute('data-feat'));
+          renderFeatured();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDisciplines() {
+      const el = document.getElementById('disciplines-list');
+      el.innerHTML = DISCIPLINES.map(d => `
+        <button type="button" data-cat="${d.cat}" class="discipline-row w-full text-start py-7 sm:py-9 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group cursor-pointer">
+          <div class="flex items-start sm:items-center gap-5 sm:gap-8">
+            <span class="text-xs font-mono font-bold text-vermilion ltr-num pt-1 sm:pt-0">${d.num}</span>
+            <div>
+              <div class="text-xl sm:text-3xl font-bold text-obsidian group-hover:text-vermilion transition">${lang === 'ar' ? d.ar : d.en}</div>
+              <div class="text-xs sm:text-sm text-obsidian/60 mt-1">${lang === 'ar' ? d.desc_ar : d.desc_en}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 self-end sm:self-center">
+            <img src="${resolveImg(d.preview)}" alt="" class="w-20 h-14 rounded-xl object-cover shadow-md opacity-85 group-hover:opacity-100 group-hover:scale-105 transition" />
+            <span class="w-10 h-10 rounded-full border border-obsidian/20 group-hover:bg-obsidian group-hover:text-ivory flex items-center justify-center transition">
+              <i data-lucide="arrow-up-left" class="w-4 h-4"></i>
+            </span>
+          </div>
+        </button>
+      `).join('');
+      el.querySelectorAll('.discipline-row').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchCategorySmooth(btn.getAttribute('data-cat'));
+          document.getElementById('works').scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+    }
+
+    function positionFilterPill() {
+      const bar = document.getElementById('filter-bar');
+      const pill = document.getElementById('filter-pill-indicator');
+      if (!bar || !pill) return;
+      const activeBtn = bar.querySelector('.filter-btn.is-active');
+      if (!activeBtn) return;
+      const left = activeBtn.offsetLeft;
+      const top = activeBtn.offsetTop;
+      const w = activeBtn.offsetWidth;
+      const h = activeBtn.offsetHeight;
+      if (window.gsap) {
+        gsap.to(pill, { x: left, y: top, width: w, height: h, opacity: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+      } else {
+        pill.style.transform = `translate(${left}px, ${top}px)`;
+        pill.style.width = w + 'px';
+        pill.style.height = h + 'px';
+        pill.style.opacity = '1';
+      }
+    }
+
+    function switchCategorySmooth(nextCat) {
+      if (activeFilter === nextCat) return;
+      activeFilter = nextCat;
+      renderFilters();
+      const grid = document.getElementById('works-grid');
+      if (window.gsap && grid && grid.children.length) {
+        gsap.to(grid.children, {
+          opacity: 0,
+          y: 16,
+          scale: 0.97,
+          duration: 0.22,
+          stagger: 0.015,
+          ease: 'power2.in',
+          onComplete: () => renderWorks(true)
+        });
+      } else {
+        renderWorks(true);
+      }
+    }
+
+    function renderFilters() {
+      const counts = {
+        all: projects.length,
+        identity: projects.filter(p => p.cat === 'identity').length,
+        motion: projects.filter(p => p.cat === 'motion').length,
+        '3d': projects.filter(p => p.cat === '3d').length,
+        social: projects.filter(p => p.cat === 'social').length
+      };
+      const tabs = [
+        { id: 'all', label: I18N[lang].catAll, count: counts.all },
+        { id: 'identity', label: I18N[lang].catIdentity, count: counts.identity },
+        { id: 'motion', label: I18N[lang].catMotion, count: counts.motion },
+        { id: '3d', label: I18N[lang].cat3d, count: counts['3d'] },
+        { id: 'social', label: I18N[lang].catSocial, count: counts.social }
+      ];
+      const bar = document.getElementById('filter-bar');
+      bar.className = 'relative inline-flex flex-wrap items-center gap-2 p-1.5 rounded-2xl smoked-glass-subtle border border-ivory/10';
+      bar.innerHTML = `<div id="filter-pill-indicator" class="pointer-events-none absolute top-0 left-0 rounded-xl bg-vermilion shadow-lg shadow-vermilion/30 opacity-0 z-0"></div>` + tabs.map(t => `
+        <button type="button" data-filter="${t.id}" class="filter-btn relative z-10 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors duration-300 cursor-pointer ${activeFilter === t.id ? 'is-active text-ivory' : 'text-ivory/70 hover:text-ivory'}">
+          <span>${t.label}</span>
+          <span class="ms-1.5 text-[11px] opacity-75 ltr-num">(${t.count})</span>
+        </button>
+      `).join('');
+      bar.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchCategorySmooth(btn.getAttribute('data-filter')));
+      });
+      requestAnimationFrame(positionFilterPill);
+    }
+
+    function renderWorks(animateIn = false) {
+      const grid = document.getElementById('works-grid');
+      const list = activeFilter === 'all' ? projects : projects.filter(p => p.cat === activeFilter);
+      grid.innerHTML = list.map(p => {
+        const title = lang === 'ar' ? p.title_ar : p.title_en;
+        const sub = lang === 'ar' ? p.sub_ar : p.sub_en;
+        const badge = lang === 'ar' ? p.badge_ar : p.badge_en;
+        const slideCount = (p.gallery || []).length;
+        return `
+          <article data-id="${p.id}" class="project-card smoked-glass rounded-2xl overflow-hidden group cursor-pointer flex flex-col hover:border-vermilion/55 hover:-translate-y-1 transition-all duration-300">
+            <div class="relative aspect-[4/3] bg-obsidianDeep overflow-hidden">
+              <img src="${resolveImg(p.cover)}" alt="${title}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+              <div class="absolute inset-0 bg-gradient-to-t from-obsidian/85 via-obsidian/10 to-transparent"></div>
+              <div class="absolute top-3 start-3 px-2.5 py-1 rounded-full bg-obsidian/75 backdrop-blur-md border border-ivory/15 text-[11px] text-ivory/90 font-medium">
+                ${badge}
+              </div>
+              ${p.video ? `<div class="absolute top-3 end-3 w-10 h-10 rounded-full bg-vermilion/95 text-ivory flex items-center justify-center shadow-lg shadow-vermilion/30 group-hover:scale-110 transition"><i data-lucide="play" class="w-4 h-4 fill-current"></i></div>` : (slideCount > 1 ? `<div class="absolute top-3 end-3 px-2.5 py-1 rounded-full bg-obsidian/75 backdrop-blur-md border border-ivory/15 text-[10px] text-ivory/85 ltr-num">${slideCount} صور</div>` : '')}
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-ivory group-hover:text-vermilion transition">${title}</h3>
+                <p class="text-xs text-ivory/65 mt-1">${sub}</p>
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-ivory/10">
+                <div class="flex items-center gap-1.5">
+                  ${(p.palette || []).slice(0, 3).map(c => `<span class="w-3.5 h-3.5 rounded-full border border-white/20" style="background:${c.hex}"></span>`).join('')}
+                </div>
+                <span class="text-xs font-semibold text-vermilion inline-flex items-center gap-1">
+                  ${I18N[lang].openCaseStudy}
+                  <i data-lucide="arrow-up-left" class="w-3.5 h-3.5"></i>
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.project-card').forEach(card => {
+        card.addEventListener('click', () => openCaseModal(card.getAttribute('data-id')));
+      });
+      if (window.lucide) lucide.createIcons();
+
+      if (animateIn && window.gsap && grid.children.length) {
+        gsap.fromTo(
+          grid.children,
+          { opacity: 0, y: 26, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.52, stagger: 0.045, ease: 'power3.out', clearProps: 'transform' }
+        );
+      }
+    }
+
+    let activeReviewIdx = 0;
+    function renderReviews() {
+      const spot = document.getElementById('review-spotlight');
+      const grid = document.getElementById('reviews-grid');
+      const dots = document.getElementById('rev-dots');
+      const counter = document.getElementById('rev-counter');
+      if (!spot || !grid) return;
+
+      const total = REVIEWS_DATA.length;
+      activeReviewIdx = ((activeReviewIdx % total) + total) % total;
+      const cur = REVIEWS_DATA[activeReviewIdx];
+      if (counter) counter.textContent = String(activeReviewIdx + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+
+      const tag = lang === 'ar' ? cur.tag_ar : cur.tag_en;
+      const quote = lang === 'ar' ? cur.quote_ar : cur.quote_en;
+      const zoomLbl = lang === 'ar' ? 'معاينة لقطة المحادثة الأصلية' : 'View Original WhatsApp Proof';
+      const verLbl = lang === 'ar' ? 'رأي عميل موثّق · واتساب' : 'Verified Client · WhatsApp';
+
+      spot.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-vermilion/15 border border-vermilion/35 text-vermilion text-xs font-semibold">
+            <i data-lucide="badge-check" class="w-4 h-4"></i>
+            <span>${verLbl}</span>
+          </span>
+          <div class="flex items-center gap-1 text-vermilion text-sm" aria-label="5 stars">★★★★★</div>
+        </div>
+        <blockquote class="text-xl sm:text-2xl lg:text-3xl font-bold text-ivory leading-relaxed">${quote}</blockquote>
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-ivory/10">
+          <div>
+            <div class="text-xs font-semibold text-vermilion">${tag}</div>
+            <div class="text-xs text-ivory/50 mt-0.5">${lang === 'ar' ? 'تسليم رسمي عبر استوديو هاشم فهد' : 'Delivered by Hashem Fahd Studio'}</div>
+          </div>
+          <button id="spot-open-proof" type="button" class="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-ivory/[0.06] hover:bg-ivory/12 border border-ivory/15 text-xs font-semibold text-ivory transition cursor-pointer">
+            <img src="${resolveImg(cur.img)}" alt="" class="w-8 h-10 rounded-lg object-cover border border-ivory/15" />
+            <span>${zoomLbl}</span>
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-vermilion"></i>
+          </button>
+        </div>
+      `;
+
+      const openProof = document.getElementById('spot-open-proof');
+      if (openProof) {
+        openProof.addEventListener('click', () => {
+          document.getElementById('lightbox-img').src = resolveImg(cur.img);
+          document.getElementById('review-lightbox').classList.remove('hidden');
+          document.getElementById('review-lightbox').classList.add('flex');
+        });
+      }
+
+      grid.innerHTML = REVIEWS_DATA.map((r, i) => `
+        <button type="button" data-rev-idx="${i}" class="rev-thumb text-start shrink-0 w-64 lg:w-full rounded-2xl p-3.5 border transition cursor-pointer flex items-center gap-3.5 ${i === activeReviewIdx ? 'bg-vermilion/15 border-vermilion/60 shadow-lg shadow-vermilion/10' : 'bg-ivory/[0.03] border-ivory/10 hover:border-ivory/25'}">
+          <img src="${resolveImg(r.img)}" alt="" loading="lazy" class="w-11 h-14 rounded-xl object-cover shrink-0 border border-ivory/15" />
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold ${i === activeReviewIdx ? 'text-vermilion' : 'text-ivory/65'}">${lang === 'ar' ? r.tag_ar : r.tag_en}</div>
+            <p class="text-xs text-ivory/80 mt-1 line-clamp-2">${lang === 'ar' ? r.quote_ar : r.quote_en}</p>
+          </div>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.rev-thumb').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeReviewIdx = Number(btn.getAttribute('data-rev-idx'));
+          renderReviews();
+        });
+      });
+
+      if (dots) {
+        dots.innerHTML = REVIEWS_DATA.map((_, i) => `
+          <button type="button" data-dot-idx="${i}" aria-label="Review ${i+1}" class="h-2 rounded-full transition-all cursor-pointer ${i === activeReviewIdx ? 'w-8 bg-vermilion' : 'w-2 bg-ivory/25 hover:bg-ivory/45'}"></button>
+        `).join('');
+        dots.querySelectorAll('[data-dot-idx]').forEach(d => {
+          d.addEventListener('click', () => {
+            activeReviewIdx = Number(d.getAttribute('data-dot-idx'));
+            renderReviews();
+          });
+        });
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function initReviewControls() {
+      const prev = document.getElementById('rev-prev-btn');
+      const next = document.getElementById('rev-next-btn');
+      if (prev) prev.addEventListener('click', () => { activeReviewIdx--; renderReviews(); });
+      if (next) next.addEventListener('click', () => { activeReviewIdx++; renderReviews(); });
+    }
+
+    // ===== CASE STUDY MODAL =====
+    function openCaseModal(id) {
+      const p = projects.find(x => x.id === id);
+      if (!p) return;
+      const title = lang === 'ar' ? p.title_ar : p.title_en;
+      const badge = lang === 'ar' ? p.badge_ar : p.badge_en;
+      const story = lang === 'ar' ? p.story_ar : p.story_en;
+      const delivs = lang === 'ar' ? (p.deliverables_ar || []) : (p.deliverables_en || []);
+
+      document.getElementById('modal-badge').textContent = badge;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-story').textContent = story;
+
+      document.getElementById('modal-deliverables').innerHTML = delivs.map(d =>
+        `<span class="px-3 py-1 rounded-lg bg-ivory/5 border border-ivory/10 text-xs text-ivory/80">${d}</span>`
+      ).join('');
+
+      const pal = document.getElementById('modal-palette');
+      pal.innerHTML = (p.palette || []).map(c => `
+        <button type="button" data-hex="${c.hex}" class="hex-btn flex items-center gap-3 p-2.5 rounded-xl bg-obsidian/70 border border-ivory/10 hover:border-vermilion transition text-start cursor-pointer">
+          <span class="w-8 h-8 rounded-lg border border-white/15 shrink-0" style="background:${c.hex}"></span>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-ivory truncate">${c.name}</div>
+            <div class="text-[11px] font-mono text-ivory/60 ltr-num">${c.hex}</div>
+          </div>
+        </button>
+      `).join('');
+      pal.querySelectorAll('.hex-btn').forEach(b => b.addEventListener('click', () => copyText(b.getAttribute('data-hex'))));
+
+      const waMsg = lang === 'ar'
+        ? `مرحباً هاشم، أعجبني مشروع "${p.title_ar}" في موقعك وأرغب بمشروع مشابه لعلامتي التجارية.`
+        : `Hi Hashem, I loved your "${p.title_en}" case study and would like to discuss a similar project.`;
+      document.getElementById('modal-wa-cta').href = `https://wa.me/967778941801?text=${encodeURIComponent(waMsg)}`;
+
+      // Render Media Stage
+      function setStageMedia(type, key) {
+        const stage = document.getElementById('modal-media-stage');
+        if (type === 'video') {
+          if (IS_CANVAS_PREVIEW) {
+            stage.innerHTML = `
+              <div class="relative aspect-video sm:aspect-[16/10] bg-obsidianDeep flex items-center justify-center overflow-hidden">
+                <img src="${resolveImg(p.cover)}" alt="${title}" class="w-full h-full object-contain opacity-90" />
+                <div class="absolute bottom-4 inset-x-4 sm:inset-x-8 smoked-glass rounded-xl px-4 py-3 flex items-center gap-3 text-xs text-ivory">
+                  <span class="w-8 h-8 rounded-full bg-vermilion flex items-center justify-center shrink-0"><i data-lucide="film" class="w-4 h-4"></i></span>
+                  <span>${I18N[lang].videoCanvasNote}</span>
+                </div>
+              </div>
+            `;
+          } else {
+            stage.innerHTML = `
+              <video src="${resolveVid(key)}" poster="${resolveImg(p.cover)}" controls playsinline autoplay muted loop class="w-full max-h-[62vh] bg-black mx-auto"></video>
+            `;
+          }
+        } else {
+          stage.innerHTML = `<img src="${resolveImg(key)}" alt="${title}" class="w-full max-h-[62vh] object-contain mx-auto bg-obsidianDeep" />`;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      if (p.video) {
+        setStageMedia('video', p.video);
+      } else {
+        setStageMedia('image', p.cover);
+      }
+
+      // Render Gallery Strip
+      const gal = document.getElementById('modal-gallery');
+      const items = [];
+      if (p.video) items.push({ type: 'video', key: p.video, thumb: p.cover });
+      (p.gallery || []).forEach(g => {
+        if (!(p.video && g === p.cover && p.gallery.length === 1)) {
+          items.push({ type: 'image', key: g, thumb: g });
+        }
+      });
+      if (items.length > 1) {
+        gal.classList.remove('hidden');
+        gal.innerHTML = items.map((it, i) => `
+          <button type="button" data-idx="${i}" class="gal-thumb relative w-24 h-16 rounded-xl overflow-hidden border ${i === 0 ? 'border-vermilion' : 'border-ivory/15'} shrink-0 cursor-pointer">
+            <img src="${resolveImg(it.thumb)}" alt="" class="w-full h-full object-cover" />
+            ${it.type === 'video' ? '<span class="absolute inset-0 bg-black/40 flex items-center justify-center text-ivory"><i data-lucide="play" class="w-4 h-4 fill-current"></i></span>' : ''}
+          </button>
+        `).join('');
+        gal.querySelectorAll('.gal-thumb').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-idx'));
+            setStageMedia(items[idx].type, items[idx].key);
+            gal.querySelectorAll('.gal-thumb').forEach((b, j) => {
+              b.classList.toggle('border-vermilion', j === idx);
+              b.classList.toggle('border-ivory/15', j !== idx);
+            });
+          });
+        });
+      } else {
+        gal.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('case-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden'; if (window.__lenis) window.__lenis.stop();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCaseModal() {
+      const modal = document.getElementById('case-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('modal-media-stage').innerHTML = '';
+      document.body.style.overflow = ''; if (window.__lenis) window.__lenis.start();
+    }
+
+    // ===== BRIEF BUILDER =====
+    function renderBriefBuilder() {
+      const srvEl = document.getElementById('builder-services');
+      srvEl.innerHTML = BRIEF_SERVICES.map(s => `
+        <button type="button" data-srv="${s.id}" class="brief-srv-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer ${selectedServices.has(s.id) ? 'bg-vermilion border-vermilion text-ivory' : 'bg-obsidian/60 border-ivory/15 text-ivory/75 hover:border-ivory/35'}">
+          ${lang === 'ar' ? s.ar : s.en}
+        </button>
+      `).join('');
+      srvEl.querySelectorAll('.brief-srv-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-srv');
+          if (selectedServices.has(id) && selectedServices.size > 1) selectedServices.delete(id);
+          else selectedServices.add(id);
+          renderBriefBuilder();
+        });
+      });
+
+      const tlEl = document.getElementById('builder-timelines');
+      tlEl.innerHTML = BRIEF_TIMELINES.map(t => `
+        <button type="button" data-tl="${t.id}" class="brief-tl-btn px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${selectedTimeline === t.id ? 'bg-ivory text-obsidian border-ivory' : 'bg-obsidian/60 border-ivory/15 text-ivory/75 hover:border-ivory/35'}">
+          ${lang === 'ar' ? t.ar : t.en}
+        </button>
+      `).join('');
+      tlEl.querySelectorAll('.brief-tl-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedTimeline = b.getAttribute('data-tl');
+          renderBriefBuilder();
+        });
+      });
+
+      updateBriefPreview();
+    }
+
+    function updateBriefPreview() {
+      const brand = (document.getElementById('brief-brand').value || '').trim();
+      const notes = (document.getElementById('brief-notes').value || '').trim();
+      const srvNames = BRIEF_SERVICES.filter(s => selectedServices.has(s.id)).map(s => lang === 'ar' ? s.ar : s.en).join(' + ');
+      const tlObj = BRIEF_TIMELINES.find(t => t.id === selectedTimeline);
+      const tlText = lang === 'ar' ? tlObj.ar : tlObj.en;
+
+      const msg = lang === 'ar'
+        ? `مرحباً هاشم، أرغب ببدء مشروع جديد عبر موقعك:
+• الخدمات المطلوبة: ${srvNames}
+• الإطار الزمني: ${tlText}${brand ? `
+• اسم المشروع: ${brand}` : ''}${notes ? `
+• ملاحظات: ${notes}` : ''}`
+        : `Hi Hashem, I'd like to start a new project via your portfolio:
+• Services: ${srvNames}
+• Timeline: ${tlText}${brand ? `
+• Brand: ${brand}` : ''}${notes ? `
+• Notes: ${notes}` : ''}`;
+
+      document.getElementById('brief-preview').textContent = msg;
+      document.getElementById('brief-wa-link').href = `https://wa.me/967778941801?text=${encodeURIComponent(msg)}`;
+    }
+
+    // ===== 3D WEBGL OBSIDIAN STUDIO SCENE (Three.js) =====
+    function init3DBackground() {
+      const canvas = document.getElementById('bg-3d');
+      if (!window.THREE || !canvas) return;
+      try {
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.z = 8.5;
+
+        const group = new THREE.Group();
+        scene.add(group);
+
+        // Sculptural Obsidian TorusKnot (Architectural Centerpiece)
+        const knotGeo = new THREE.TorusKnotGeometry(1.85, 0.48, 128, 28);
+        const knotMat = new THREE.MeshStandardMaterial({
+          color: 0x16181d,
+          metalness: 0.88,
+          roughness: 0.24
+        });
+        const knot = new THREE.Mesh(knotGeo, knotMat);
+        group.add(knot);
+
+        // Precision Orbital Rings
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xE64823, transparent: true, opacity: 0.22, wireframe: true });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.015, 12, 96), ringMat);
+        ring1.rotation.x = Math.PI * 0.35;
+        group.add(ring1);
+
+        const ring2 = new THREE.Mesh(
+          new THREE.TorusGeometry(4.3, 0.01, 8, 96),
+          new THREE.MeshBasicMaterial({ color: 0xF5F2EB, transparent: true, opacity: 0.1 })
+        );
+        ring2.rotation.y = Math.PI * 0.4;
+        group.add(ring2);
+
+        // Floating Studio Micro-Particles
+        const pCount = 260;
+        const pos = new Float32Array(pCount * 3);
+        for (let i = 0; i < pCount * 3; i++) pos[i] = (Math.random() - 0.5) * 18;
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const particles = new THREE.Points(
+          pGeo,
+          new THREE.PointsMaterial({ color: 0xF5F2EB, size: 0.035, transparent: true, opacity: 0.35 })
+        );
+        scene.add(particles);
+
+        // Studio Lights (Vermilion Rim + Warm Ivory Key)
+        scene.add(new THREE.AmbientLight(0xF5F2EB, 0.35));
+        const keyLight = new THREE.DirectionalLight(0xF5F2EB, 1.3);
+        keyLight.position.set(5, 6, 6);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.PointLight(0xE64823, 3.2, 22);
+        rimLight.position.set(-4.5, -2.5, 4);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0x3B82F6, 0.7, 18);
+        fillLight.position.set(5, -4, -3);
+        scene.add(fillLight);
+
+        let mx = 0, my = 0, scrollY = 0;
+        window.addEventListener('mousemove', e => {
+          mx = (e.clientX / window.innerWidth - 0.5) * 2;
+          my = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+        window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+          requestAnimationFrame(animate);
+          const s = scrollY * 0.0008;
+          knot.rotation.x += 0.0022;
+          knot.rotation.y += 0.0032;
+          ring1.rotation.z -= 0.0018;
+          ring2.rotation.x += 0.0012;
+          particles.rotation.y += 0.0005;
+
+          group.rotation.y += (mx * 0.45 - group.rotation.y) * 0.04;
+          group.rotation.x += (my * 0.35 + s - group.rotation.x) * 0.04;
+          group.position.y = Math.sin(Date.now() * 0.0008) * 0.18;
+          renderer.render(scene, camera);
+        }
+        animate();
+      } catch (e) {}
+    }
+
+    // ===== AWWWARDS MOTION ENGINE (LENIS + GSAP + PARALLAX + MAGNETIC) =====
+    function initMotionEngine() {
+      const hasGsap = typeof window.gsap !== 'undefined';
+      const hasST = typeof window.ScrollTrigger !== 'undefined';
+      if (hasGsap && hasST) {
+        gsap.registerPlugin(ScrollTrigger);
+      }
+
+      // 1. Lenis Buttery Smooth Inertia Scroll
+      if (typeof window.Lenis !== 'undefined') {
+        const lenis = new Lenis({
+          duration: 1.2,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.95,
+          touchMultiplier: 1.5
+        });
+        window.__lenis = lenis;
+
+        if (hasGsap && hasST) {
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+          gsap.ticker.lagSmoothing(0);
+        } else {
+          function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+          requestAnimationFrame(raf);
+        }
+
+        // Smooth anchor navigation via Lenis
+        document.querySelectorAll('a[href^="#"]').forEach(link => {
+          link.addEventListener('click', (e) => {
+            const href = link.getAttribute('href');
+            if (href && href.length > 1) {
+              const target = document.querySelector(href);
+              if (target) {
+                e.preventDefault();
+                lenis.scrollTo(target, { offset: -76 });
+              }
+            }
+          });
+        });
+      }
+
+      if (!hasGsap) return;
+
+      // 2. Hero Scroll Depth Parallax (Layers move at distinct speeds)
+      if (hasST) {
+        gsap.to('#hero-mega-layer', {
+          yPercent: 28,
+          opacity: 0.35,
+          ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.1 }
+        });
+        gsap.to('#hero-portrait-layer', {
+          yPercent: 10,
+          scale: 1.04,
+          ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.2 }
+        });
+        gsap.to('#hero-aura', {
+          scale: 1.35,
+          opacity: 0.15,
+          ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1 }
+        });
+
+        // 3. Featured Showcase Curtain Reveal
+        gsap.from('#featured-stage', {
+          clipPath: 'inset(10% 0% 10% 0% round 24px)',
+          opacity: 0,
+          y: 48,
+          duration: 1.05,
+          ease: 'power4.out',
+          scrollTrigger: { trigger: '#featured', start: 'top 78%', once: true }
+        });
+
+        // 4. Ivory Disciplines Staggered Reveal
+        gsap.from('#disciplines-list > *', {
+          y: 40,
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '#disciplines', start: 'top 76%', once: true }
+        });
+
+        // 5. Client Reviews Staggered Rise
+        gsap.from('#reviews-grid > *', {
+          y: 44,
+          opacity: 0,
+          scale: 0.95,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '#reviews', start: 'top 80%', once: true }
+        });
+
+        // 6. Brief Builder Reveal
+        gsap.from('#builder .smoked-glass', {
+          y: 40,
+          opacity: 0,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '#builder', start: 'top 82%', once: true }
+        });
+      }
+
+      // 7. Interactive Mouse Parallax on Hero Layers (Desktop)
+      const heroSec = document.getElementById('hero');
+      
+      const navSig = document.getElementById('nav-sig-img');
+      if (navSig) navSig.src = resolveImg('hashem_sig');
+      const footSig = document.getElementById('footer-sig-img');
+      if (footSig) footSig.src = resolveImg('hashem_sig');
+      initReviewControls();
+
+      const portraitEl = document.getElementById('hero-cutout-img');
+      const megaEl = document.getElementById('hero-mega-layer');
+      const auraEl = document.getElementById('hero-aura');
+      if (heroSec && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        heroSec.addEventListener('mousemove', (e) => {
+          const rect = heroSec.getBoundingClientRect();
+          const nx = (e.clientX / rect.width - 0.5) * 2;
+          const ny = (e.clientY / rect.height - 0.5) * 2;
+          gsap.to(portraitEl, { x: nx * -14, y: ny * -8, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
+          gsap.to(megaEl, { x: nx * 24, y: ny * 12, duration: 1.1, ease: 'power2.out', overwrite: 'auto' });
+          gsap.to(auraEl, { x: nx * 18, y: ny * 14, duration: 1.2, ease: 'power2.out', overwrite: 'auto' });
+        });
+      }
+
+      // 8. Magnetic Buttons
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+          btn.addEventListener('mousemove', (e) => {
+            const r = btn.getBoundingClientRect();
+            const dx = (e.clientX - (r.left + r.width / 2)) * 0.24;
+            const dy = (e.clientY - (r.top + r.height / 2)) * 0.24;
+            gsap.to(btn, { x: dx, y: dy, duration: 0.35, ease: 'power2.out' });
+          });
+          btn.addEventListener('mouseleave', () => {
+            gsap.to(btn, { x: 0, y: 0, duration: 0.65, ease: 'elastic.out(1, 0.45)' });
+          });
+        });
+      }
+    }
+
+    function playHeroEntrance() {
+      if (typeof window.gsap === 'undefined') return;
+      const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+      tl.fromTo('.hero-mega-line',
+          { yPercent: 115, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 1.15, stagger: 0.12 }
+        )
+        .fromTo('#hero-cutout-img',
+          { y: 95, scale: 1.07, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 1.3, ease: 'power4.out' },
+          '-=0.85'
+        )
+        .fromTo('#hero-aura',
+          { scale: 0.6, opacity: 0 },
+          { scale: 1, opacity: 0.9, duration: 1.4, ease: 'power2.out' },
+          '-=1.15'
+        )
+        .fromTo('.hero-stagger',
+          { y: 26, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.85, stagger: 0.07, ease: 'power3.out' },
+          '-=0.85'
+        );
+    }
+
+    // ===== BOOTSTRAP =====
+    window.addEventListener('DOMContentLoaded', () => {
+      // Set Hashem Transparent Studio Cutout
+      const cutoutEl = document.getElementById('hero-cutout-img');
+      if (cutoutEl) cutoutEl.src = resolveImg('hero_cutout');
+
+      // Cinematic Preloader Curtain -> Chained Hero Entrance
+      let pct = 0;
+      const numEl = document.getElementById('preloader-num');
+      const barEl = document.getElementById('preloader-bar');
+      const pre = document.getElementById('preloader');
+      const iv = setInterval(() => {
+        pct += Math.floor(Math.random() * 17) + 13;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(iv);
+          setTimeout(() => {
+            if (typeof window.gsap !== 'undefined') {
+              gsap.to(pre, {
+                yPercent: -100,
+                duration: 0.9,
+                ease: 'power4.inOut',
+                onComplete: () => { pre.style.display = 'none'; }
+              });
+              setTimeout(playHeroEntrance, 220);
+            } else {
+              pre.classList.add('done');
+            }
+          }, 180);
+        }
+        numEl.textContent = String(pct).padStart(2, '0');
+        barEl.style.width = pct + '%';
+      }, 50);
+
+      // Events
+      document.getElementById('lang-toggle').addEventListener('click', () => {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        applyLanguage();
+        if (typeof window.ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+      });
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.toggle('hidden');
+      });
+      document.querySelectorAll('.mobile-link').forEach(a => a.addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('hidden');
+      }));
+      document.getElementById('feat-prev').addEventListener('click', () => {
+        const list = getFeaturedList();
+        featuredIdx = (featuredIdx - 1 + list.length) % list.length;
+        renderFeatured();
+      });
+      document.getElementById('feat-next').addEventListener('click', () => {
+        const list = getFeaturedList();
+        featuredIdx = (featuredIdx + 1) % list.length;
+        renderFeatured();
+      });
+      document.getElementById('modal-close').addEventListener('click', closeCaseModal);
+      document.getElementById('case-modal').addEventListener('click', e => {
+        if (e.target.id === 'case-modal') closeCaseModal();
+      });
+      document.getElementById('lightbox-close').addEventListener('click', () => {
+        document.getElementById('review-lightbox').classList.add('hidden');
+        document.getElementById('review-lightbox').classList.remove('flex');
+        if (window.__lenis) window.__lenis.start();
+      });
+      document.getElementById('review-lightbox').addEventListener('click', e => {
+        if (e.target.id === 'review-lightbox') {
+          document.getElementById('review-lightbox').classList.add('hidden');
+          document.getElementById('review-lightbox').classList.remove('flex');
+          if (window.__lenis) window.__lenis.start();
+        }
+      });
+      document.getElementById('brief-brand').addEventListener('input', updateBriefPreview);
+      document.getElementById('brief-notes').addEventListener('input', updateBriefPreview);
+      document.getElementById('copy-phone-btn').addEventListener('click', () => copyText('+967 778 941 801'));
+
+      // Scroll Progress & Manifesto
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement;
+        const pctScroll = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+        document.getElementById('scroll-progress').style.width = pctScroll + '%';
+        updateManifestoScroll();
+      }, { passive: true });
+
+      // Smooth Lerped Smart Editorial Cursor
+      const ring = document.getElementById('cursor-ring');
+      const dot = document.getElementById('cursor-dot');
+      const label = document.getElementById('cursor-label');
+      if (ring && dot && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        let cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+        let rx = cx, ry = cy;
+        window.addEventListener('mousemove', e => {
+          cx = e.clientX; cy = e.clientY;
+          dot.style.left = cx + 'px';
+          dot.style.top = cy + 'px';
+        });
+        function cursorLoop() {
+          rx += (cx - rx) * 0.16;
+          ry += (cy - ry) * 0.16;
+          ring.style.left = rx + 'px';
+          ring.style.top = ry + 'px';
+          requestAnimationFrame(cursorLoop);
+        }
+        cursorLoop();
+
+        document.addEventListener('mouseover', e => {
+          const card = e.target.closest('article.project-card, #feat-media-box');
+          const interactive = e.target.closest('a, button, .review-card');
+          if (card) {
+            ring.classList.add('view-mode');
+            ring.classList.remove('active');
+            const hasVid = card.querySelector('.video-badge') || (card.id === 'feat-media-box');
+            label.textContent = lang === 'ar' ? (hasVid ? 'شاهد' : 'استعرض') : (hasVid ? 'WATCH' : 'VIEW');
+          } else if (interactive) {
+            ring.classList.remove('view-mode');
+            ring.classList.add('active');
+          } else {
+            ring.classList.remove('view-mode', 'active');
+          }
+        });
+      }
+
+      
+      applyLanguage();
+      init3DBackground();
+      initMotionEngine();
+    });
+  </script>
+</body>
+</html>
